@@ -20,8 +20,6 @@ type Service struct {
 	SigningName       string
 	SigningRegion     string
 	JSONVersion       string
-	TargetProject     string
-	TargetLogPool     string
 	RetryRules        func(*Request) time.Duration
 	ShouldRetry       func(*Request) bool
 	DefaultMaxRetries uint

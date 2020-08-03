@@ -40,6 +40,7 @@ type Config struct {
 	Credentials             *credentials.Credentials
 	Endpoint                string
 	Region                  string
+	AccountId               string
 	DisableSSL              bool
 	HTTPClient              *http.Client
 	LogHTTPBody             bool
@@ -86,7 +87,6 @@ func (c Config) Merge(newcfg *Config) *Config {
 		cfg.DisableSSL = c.DisableSSL
 	}
 
-
 	if newcfg.HTTPClient != nil {
 		cfg.HTTPClient = newcfg.HTTPClient
 	} else {
@@ -128,7 +128,6 @@ func (c Config) Merge(newcfg *Config) *Config {
 	} else {
 		cfg.DisableComputeChecksums = c.DisableComputeChecksums
 	}
-
 
 	return &cfg
 }

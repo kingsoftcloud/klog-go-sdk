@@ -71,7 +71,7 @@ func (k *Klog) PutLogsRequest(input *pb.LogGroup) (req *service.Request, output 
 }
 
 
-func (k *Klog) PutLogs(input *pb.LogGroup) ([]byte, error) {
+func (k *Klog) PutLogs(input *pb.LogGroup, targetProject, targetLogpool string) ([]byte, error) {
 	req, out := k.PutLogsRequest(input)
 	err := req.Send()
 	return out, err

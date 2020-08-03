@@ -2,7 +2,6 @@ package service
 
 import (
 	"bytes"
-	"github.com/golang/glog"
 	"io"
 	"io/ioutil"
 	"net/http"
@@ -200,7 +199,6 @@ func (r *Request) Sign() error {
 // If any Validate or Build errors occur the build will stop and the error
 // which occurred will be returned.
 func (r *Request) Build() error {
-	glog.Infof(">>>>>>>>>>{}", len(r.Handlers.Validate.list))
 	if !r.built {
 		r.Error = nil
 		r.Handlers.Validate.Run(r)
@@ -210,7 +208,6 @@ func (r *Request) Build() error {
 		r.Handlers.Build.Run(r)
 		r.built = true
 	}
-	glog.Infof(">>>>>>>>>>{}")
 
 	return r.Error
 }

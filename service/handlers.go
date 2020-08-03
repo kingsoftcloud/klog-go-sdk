@@ -81,7 +81,6 @@ func (l *HandlerList) PushFront(f ...func(*Request)) {
 func (l *HandlerList) Run(r *Request) {
 	glog.Infof("len(l.list)==>", len(l.list))
 	for _, f := range l.list {
-		glog.Infof("---->%v", f)
 		f(r)
 	}
 }
