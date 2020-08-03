@@ -1,5 +1,7 @@
 package service
 
+import "github.com/golang/glog"
+
 type Handlers struct {
 	Validate         HandlerList
 	Build            HandlerList
@@ -77,7 +79,9 @@ func (l *HandlerList) PushFront(f ...func(*Request)) {
 
 // Run executes all handlers in the list with a given request object.
 func (l *HandlerList) Run(r *Request) {
+	glog.Infof("len(l.list)==>", len(l.list))
 	for _, f := range l.list {
+		glog.Infof("---->%v", f)
 		f(r)
 	}
 }

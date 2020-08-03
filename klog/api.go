@@ -29,8 +29,6 @@ func New(config *service.Config) *Klog {
 	service.Initialize()
 
 	service.Handlers.Sign.PushBack(v2.Sign)
-	//TODO render it
-	service.Handlers.Build.PushBack(nil)
 
 	return &Klog{service}
 }
@@ -67,6 +65,7 @@ func (k *Klog) PutLogsRequest(input *pb.LogGroup) (req *service.Request, output 
 	}
 
 	req = k.newRequest(opPutLogs, input, output)
+
 	req.Data = output
 	return
 }

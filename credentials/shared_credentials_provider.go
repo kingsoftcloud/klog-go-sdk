@@ -2,10 +2,10 @@ package credentials
 
 import (
 	"fmt"
+	"klog-sdk/internal/apierr"
 	"os"
 	"path/filepath"
 
-	"github.com/ks3sdklib/aws-sdk-go/internal/apierr"
 )
 
 var (

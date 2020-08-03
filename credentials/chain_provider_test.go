@@ -1,9 +1,9 @@
 package credentials
 
 import (
+	"klog-sdk/internal/apierr"
 	"testing"
 
-	"github.com/ks3sdklib/aws-sdk-go/internal/apierr"
 	"github.com/stretchr/testify/assert"
 )
 
