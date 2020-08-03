@@ -56,7 +56,7 @@ func (k *Klog) PutLogsRequest(input *pb.LogGroup) (req *service.Request, output 
 		opPutLogs = &service.Operation{
 			Name:       "PutLogs",
 			HTTPMethod: "POST",
-			HTTPPath:   "/",
+			HTTPPath:   "/PutLogs",
 		}
 	}
 

@@ -47,6 +47,7 @@ func NewRequest(service *Service, operation *Operation, params interface{}, data
 	if method == "" {
 		method = "POST"
 	}
+
 	p := operation.HTTPPath
 	if p == "" {
 		p = "/"
