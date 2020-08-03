@@ -56,6 +56,8 @@ func (service *Service) Initialize() {
 	service.DefaultMaxRetries = 3
 	service.Handlers.Validate.PushBack(ValidateEndpointHandler)
 	service.Handlers.Build.PushBack(UserAgentHandler)
+	service.Handlers.Build.PushBack(RequestIdHandler)
+	service.Handlers.Build.PushBack(CommonHeaderHandler)
 	service.Handlers.Sign.PushBack(BuildContentLength)
 	service.Handlers.Send.PushBack(SendHandler)
 	service.Handlers.AfterRetry.PushBack(AfterRetryHandler)

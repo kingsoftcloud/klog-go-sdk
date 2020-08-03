@@ -117,7 +117,6 @@ type Paginator struct {
 	TruncationToken string
 }
 
-
 // Send will send the request returning error if errors are encountered.
 //
 // Send will sign the request prior to sending. All Send Handlers will
@@ -187,7 +186,6 @@ func (r *Request) Sign() error {
 	r.Handlers.Sign.Run(r)
 	return r.Error
 }
-
 
 // Build will build the request's object so it can be signed and sent
 // to the service. Build will also validate all the request's parameters.

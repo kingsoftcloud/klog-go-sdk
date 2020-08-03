@@ -41,6 +41,19 @@ func UserAgentHandler(r *Request) {
 	r.HTTPRequest.Header.Set("User-Agent", SDKName+"/"+SDKVersion)
 }
 
+func RequestIdHandler(r *Request) {
+	reqId := RandomString()
+	r.RequestID = reqId
+	r.HTTPRequest.Header.Set("X-KSC-REQUEST-ID", reqId)
+}
+
+func CommonHeaderHandler(r *Request) {
+	r.HTTPRequest.Header.Set("Content-Type", "application/json")
+	r.HTTPRequest.Header.Set("klog-Host", r.Endpoint)
+	r.HTTPRequest.Header.Set("X-KSC-ACCOUNT-ID", r.Service.Config.AccountId)
+}
+
+
 var sleepDelay = func(delay time.Duration) {
 	time.Sleep(delay)
 }
