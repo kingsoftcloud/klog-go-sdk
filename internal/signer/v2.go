@@ -1,6 +1,6 @@
 package v2
 
-import(
+import (
 	"crypto/hmac"
 	"crypto/sha1"
 	"encoding/base64"
@@ -14,42 +14,15 @@ import(
 	"strconv"
 	"strings"
 	"time"
-
 )
 
 const (
-	authHeaderPrefix = "AWS"
+	authHeaderPrefix = "KLOG"
 	timeFormat       = "Mon, 02 Jan 2006 15:04:05 GMT"
 )
 var signQuerys = map[string]bool {
-	"acl":true,
-	"lifecycle":true,
-	"location":true,
-	"logging":true,
-	"notification":true,
-	"policy":true,
-	"requestPayment":true,
-	"torrent":true,
-	"uploadId":true,
-	"uploads":true,
-	"versionId":true,
-	"versioning":true,
-	"versions":true,
-	"website":true,
-	"delete":true,
-	"thumbnail":true,
-	"cors":true,
-	"pfop":true,
-	"querypfop":true,
-	"adp":true,
-	"queryadp":true,
-	"partNumber":true,
-	"response-content-type":true,
-	"response-content-language":true,
-	"response-expires":true,
-	"response-cache-control":true,
-	"response-content-disposition":true,
-	"response-content-encoding":true,
+	"ProjectName": true,
+	"LogPoolName": true,
 }
 
 type signer struct {
@@ -172,7 +145,7 @@ func (v2 *signer) build() {
 		querys.Add("AWSAccessKeyId",v2.CredValues.AccessKeyID)
 		v2.Request.URL.RawQuery+= "&"+querys.Encode()
 	} else {
-		v2.Request.Header.Set("Authorization","AWS "+v2.CredValues.AccessKeyID+":"+v2.signature)
+		v2.Request.Header.Set("Authorization","KLOG "+v2.CredValues.AccessKeyID+":"+v2.signature)
 	}
 }
 
@@ -190,7 +163,7 @@ func (v2 *signer) buildTime() {
 func (v2 *signer) buildCanonicalHeaders() {
 	var headers []string
 	for k := range v2.Request.Header {
-		if strings.HasPrefix(strings.ToLower(http.CanonicalHeaderKey(k)), "x-amz-"){
+		if strings.HasPrefix(strings.ToLower(http.CanonicalHeaderKey(k)), "x-klog-"){
 			headers = append(headers, k)
 		}
 	}
@@ -270,6 +243,7 @@ func (v2 *signer) buildCanonicalResource(){
 			queryValues[i] = k
 		}
 	}
+
 	queryString := strings.Join(queryValues, "&")
 	if queryString == ""{
 		v2.canonicalResource = uri

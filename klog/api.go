@@ -1,6 +1,8 @@
 package klog
 
 import (
+	"fmt"
+	"github.com/golang/protobuf/proto"
 	v2 "klog-sdk/internal/signer"
 	pb "klog-sdk/protobuf"
 	"klog-sdk/service"
@@ -35,8 +37,8 @@ func New(config *service.Config) *Klog {
 
 // newRequest creates a new request for a S3 operation and runs any
 // custom request initialization.
-func (k *Klog) newRequest(op *service.Operation, params, data interface{}) *service.Request {
-	req := service.NewRequest(k.Service, op, params, data)
+func (k *Klog) newRequest(op *service.Operation, inputs []byte) *service.Request {
+	req := service.NewRequest(k.Service, op, inputs)
 
 	// Run custom request initialization if present
 	if initRequest != nil {
@@ -48,7 +50,7 @@ func (k *Klog) newRequest(op *service.Operation, params, data interface{}) *serv
 
 var opPutLogs *service.Operation
 //生成请求内容
-func (k *Klog) PutLogsRequest(input *pb.LogGroup) (req *service.Request, output []byte) {
+func (k *Klog) PutLogsRequest(input []byte, params string) (req *service.Request) {
 	oprw.Lock()
 	defer oprw.Unlock()
 
@@ -56,23 +58,27 @@ func (k *Klog) PutLogsRequest(input *pb.LogGroup) (req *service.Request, output 
 		opPutLogs = &service.Operation{
 			Name:       "PutLogs",
 			HTTPMethod: "POST",
-			HTTPPath:   "/PutLogs",
+			HTTPPath:   fmt.Sprintf("/PutLogs?%s", params),
 		}
 	}
 
 	if input == nil {
-		input = &pb.LogGroup{}
+		input = []byte{}
 	}
 
-	req = k.newRequest(opPutLogs, input, output)
+	req = k.newRequest(opPutLogs, input)
 
-	req.Data = output
+	req.Data = input
 	return
 }
 
-
-func (k *Klog) PutLogs(input *pb.LogGroup, targetProject, targetLogpool string) ([]byte, error) {
-	req, out := k.PutLogsRequest(input)
-	err := req.Send()
-	return out, err
+func (k *Klog) PutLogs(input *pb.LogGroup, targetProject, targetLogpool string) error {
+	params := fmt.Sprintf("ProjectName=%s&LogPoolName=%s", targetProject, targetLogpool)
+	bb, err := proto.Marshal(input)
+	if err != nil {
+		return err
+	}
+	req := k.PutLogsRequest(bb, params)
+	err = req.Send()
+	return err
 }

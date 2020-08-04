@@ -63,6 +63,12 @@ func (c Config) Merge(newcfg *Config) *Config {
 
 	cfg := Config{}
 
+	if newcfg.AccountId != "" {
+		cfg.AccountId = newcfg.AccountId
+	} else {
+		cfg.AccountId = c.AccountId
+	}
+
 	if newcfg.Credentials != nil {
 		cfg.Credentials = newcfg.Credentials
 	} else {

@@ -58,6 +58,7 @@ func (service *Service) Initialize() {
 	service.Handlers.Build.PushBack(UserAgentHandler)
 	service.Handlers.Build.PushBack(RequestIdHandler)
 	service.Handlers.Build.PushBack(CommonHeaderHandler)
+	service.Handlers.Build.PushBack(ContentMD5)
 	service.Handlers.Sign.PushBack(BuildContentLength)
 	service.Handlers.Send.PushBack(SendHandler)
 	service.Handlers.AfterRetry.PushBack(AfterRetryHandler)
@@ -102,6 +103,7 @@ func (service *Service) AddDebugHandlers() {
 		dumpedBody, _ := httputil.DumpRequestOut(r.HTTPRequest, logBody)
 
 		fmt.Fprintf(out, "---[ REQUEST POST-SIGN ]-----------------------------\n")
+		fmt.Fprintf(out, "REQUEST BODY SIZE %d\n", len(string(dumpedBody)))
 		fmt.Fprintf(out, "%s\n", string(dumpedBody))
 		fmt.Fprintf(out, "-----------------------------------------------------\n")
 	})

@@ -2,6 +2,8 @@ package service
 
 import (
 	"bytes"
+	"crypto/md5"
+	"encoding/base64"
 	"fmt"
 	"github.com/ks3sdklib/aws-sdk-go/aws/awserr"
 	"io"
@@ -48,11 +50,36 @@ func RequestIdHandler(r *Request) {
 }
 
 func CommonHeaderHandler(r *Request) {
-	r.HTTPRequest.Header.Set("Content-Type", "application/json")
+	r.HTTPRequest.Header.Set("Content-Type", "application/x-protobuf")
 	r.HTTPRequest.Header.Set("klog-Host", r.Endpoint)
 	r.HTTPRequest.Header.Set("X-KSC-ACCOUNT-ID", r.Service.Config.AccountId)
+	r.HTTPRequest.Header.Set("x-klog-api-version", "0.1.0")
+	r.HTTPRequest.Header.Set("x-klog-signature-method", "hmac-sha1")
 }
 
+func ContentMD5(r *Request) {
+	h := md5.New()
+
+	// hash the body.  seek back to the first position after reading to reset
+	// the body for transmission.  copy errors may be assumed to be from the
+	// body.
+	_, err := io.Copy(h, r.Body)
+	if err != nil {
+		r.Error = apierr.New("ContentMD5", "failed to read body", err)
+		return
+	}
+	_, err = r.Body.Seek(0, 0)
+	if err != nil {
+		r.Error = apierr.New("ContentMD5", "failed to seek body", err)
+		return
+	}
+
+	// encode the md5 checksum in base64 and set the request header.
+	sum := h.Sum(nil)
+	sum64 := make([]byte, base64.StdEncoding.EncodedLen(len(sum)))
+	base64.StdEncoding.Encode(sum64, sum)
+	r.HTTPRequest.Header.Set("Content-MD5", string(sum64))
+}
 
 var sleepDelay = func(delay time.Duration) {
 	time.Sleep(delay)

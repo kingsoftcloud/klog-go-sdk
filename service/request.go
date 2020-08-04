@@ -27,7 +27,7 @@ type Request struct {
 	bodyStart    int64 // offset from beginning of Body that the request body starts
 	Params       interface{}
 	Error        error
-	Data         interface{}
+	Data         []byte
 	RequestID    string
 	RetryCount   uint
 	Retryable    SettableBool
@@ -42,7 +42,7 @@ type Request struct {
 // Params is any value of input parameters to be the request payload.
 // Data is pointer value to an object which the request's response
 // payload will be deserialized to.
-func NewRequest(service *Service, operation *Operation, params interface{}, data interface{}) *Request {
+func NewRequest(service *Service, operation *Operation, inputs []byte) *Request {
 	method := operation.HTTPMethod
 	if method == "" {
 		method = "POST"
@@ -54,7 +54,7 @@ func NewRequest(service *Service, operation *Operation, params interface{}, data
 	}
 
 	httpReq, _ := http.NewRequest(method, "", nil)
-	httpReq.URL, _ = url.Parse(service.Endpoint + p)
+	httpReq.URL, _ = url.Parse(service.Endpoint  + p)
 
 	r := &Request{
 		Service:     service,
@@ -64,11 +64,12 @@ func NewRequest(service *Service, operation *Operation, params interface{}, data
 		Operation:   operation,
 		HTTPRequest: httpReq,
 		Body:        nil,
-		Params:      params,
 		Error:       nil,
-		Data:        data,
+		Data:        inputs,
 	}
-	r.SetBufferBody([]byte{})
+	//r.SetBufferBody([]byte{})
+	r.SetBufferBody(inputs)
+
 	return r
 }
 
