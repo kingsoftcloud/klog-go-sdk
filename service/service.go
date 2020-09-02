@@ -3,7 +3,7 @@ package service
 import (
 	"fmt"
 	"github.com/ks3sdklib/aws-sdk-go/aws/awserr"
-	"klog-sdk/internal/endpoints"
+	"ksyun.com/cbd/klog-sdk/internal/endpoints"
 	"math"
 	"net/http"
 	"net/http/httputil"
@@ -89,7 +89,6 @@ func (service *Service) buildEndpoint() {
 	}
 }
 
-
 // AddDebugHandlers injects debug logging handlers into the service to log request
 // debug information.
 func (service *Service) AddDebugHandlers() {
@@ -161,7 +160,6 @@ func isCodeExpiredCreds(code string) bool {
 	return ok
 }
 
-
 // credsExpiredCodes is a collection of error codes which signify the credentials
 // need to be refreshed. Expired tokens require refreshing of credentials, and
 // resigning before the request can be retried.
@@ -178,4 +176,3 @@ func isCodeRetryable(code string) bool {
 
 	return isCodeExpiredCreds(code)
 }
-

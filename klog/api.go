@@ -3,9 +3,9 @@ package klog
 import (
 	"fmt"
 	"github.com/golang/protobuf/proto"
-	v2 "klog-sdk/internal/signer"
-	pb "klog-sdk/protobuf"
-	"klog-sdk/service"
+	v2 "ksyun.com/cbd/klog-sdk/internal/signer"
+	pb "ksyun.com/cbd/klog-sdk/protobuf"
+	"ksyun.com/cbd/klog-sdk/service"
 	"sync"
 )
 
@@ -49,6 +49,7 @@ func (k *Klog) newRequest(op *service.Operation, inputs []byte) *service.Request
 }
 
 var opPutLogs *service.Operation
+
 //生成请求内容
 func (k *Klog) PutLogsRequest(input []byte, params string) (req *service.Request) {
 	oprw.Lock()

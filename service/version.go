@@ -1,5 +1,5 @@
 package service
 
-const SDKName  = "klog-sdk-go"
+const SDKName = "ksyun.com/cbd/klog-sdk-go"
 
 const SDKVersion = "0.0.1"

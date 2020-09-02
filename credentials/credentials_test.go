@@ -1,7 +1,7 @@
 package credentials
 
 import (
-	"klog-sdk/internal/apierr"
+	"ksyun.com/cbd/klog-sdk/internal/apierr"
 	"testing"
 
 	"github.com/ks3sdklib/aws-sdk-go/aws/awserr"

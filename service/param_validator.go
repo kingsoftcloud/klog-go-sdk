@@ -2,7 +2,7 @@ package service
 
 import (
 	"fmt"
-	"klog-sdk/internal/apierr"
+	"ksyun.com/cbd/klog-sdk/internal/apierr"
 	"reflect"
 	"strings"
 )

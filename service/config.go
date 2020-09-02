@@ -2,7 +2,7 @@ package service
 
 import (
 	"io"
-	"klog-sdk/credentials"
+	"ksyun.com/cbd/klog-sdk/credentials"
 	"net/http"
 	"os"
 )

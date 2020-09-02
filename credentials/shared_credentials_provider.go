@@ -2,10 +2,9 @@ package credentials
 
 import (
 	"fmt"
-	"klog-sdk/internal/apierr"
+	"ksyun.com/cbd/klog-sdk/internal/apierr"
 	"os"
 	"path/filepath"
-
 )
 
 var (

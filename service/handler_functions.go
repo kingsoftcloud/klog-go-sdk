@@ -8,7 +8,7 @@ import (
 	"github.com/ks3sdklib/aws-sdk-go/aws/awserr"
 	"io"
 	"io/ioutil"
-	"klog-sdk/internal/apierr"
+	"ksyun.com/cbd/klog-sdk/internal/apierr"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -36,7 +36,6 @@ func ValidateEndpointHandler(r *Request) {
 		r.Error = ErrMissingEndpoint
 	}
 }
-
 
 // UserAgentHandler is a request handler for injecting User agent into requests.
 func UserAgentHandler(r *Request) {
