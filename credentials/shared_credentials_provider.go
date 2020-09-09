@@ -73,21 +73,21 @@ func loadProfile(filename, profile string) (Value, error) {
 	}
 	iniProfile := config.Section(profile)
 
-	id, ok := iniProfile["aws_access_key_id"]
+	id, ok := iniProfile["access_key"]
 	if !ok {
 		return Value{}, apierr.New("SharedCredsAccessKey",
-			fmt.Sprintf("shared credentials %s in %s did not contain aws_access_key_id", profile, filename),
+			fmt.Sprintf("shared credentials %s in %s did not contain access_key", profile, filename),
 			nil)
 	}
 
-	secret, ok := iniProfile["aws_secret_access_key"]
+	secret, ok := iniProfile["secret_key"]
 	if !ok {
 		return Value{}, apierr.New("SharedCredsSecret",
-			fmt.Sprintf("shared credentials %s in %s did not contain aws_secret_access_key", profile, filename),
+			fmt.Sprintf("shared credentials %s in %s did not contain secret_key", profile, filename),
 			nil)
 	}
 
-	token := iniProfile["aws_session_token"]
+	token := iniProfile["token"]
 
 	return Value{
 		AccessKeyID:     id,
