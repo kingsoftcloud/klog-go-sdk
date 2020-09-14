@@ -58,6 +58,11 @@ func (service *Service) Initialize() {
 	service.Handlers.Build.PushBack(UserAgentHandler)
 	service.Handlers.Build.PushBack(RequestIdHandler)
 	service.Handlers.Build.PushBack(CommonHeaderHandler)
+
+	if service.Config.CompressMethod == CompressMethodLz4 {
+		service.Handlers.Build.PushBack(CompressLz4)
+	}
+
 	service.Handlers.Build.PushBack(ContentMD5)
 	service.Handlers.Sign.PushBack(BuildContentLength)
 	service.Handlers.Send.PushBack(SendHandler)

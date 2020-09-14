@@ -18,9 +18,14 @@ var DefaultChainCredentials = credentials.NewChainCredentials(
 		&credentials.SharedCredentialsProvider{Filename: "", Profile: ""},
 	})
 
-// The default number of retries for a service. The value of -1 indicates that
-// the service specific retry default will be used.
-const DefaultRetries = -1
+const (
+	// The default number of retries for a service. The value of -1 indicates that
+	// the service specific retry default will be used.
+	DefaultRetries = -1
+
+	// supported compress methods
+	CompressMethodLz4 = "lz4"
+)
 
 var DefaultConfig = &Config{
 	Credentials:             DefaultChainCredentials,
@@ -34,6 +39,7 @@ var DefaultConfig = &Config{
 	MaxRetries:              DefaultRetries,
 	DisableParamValidation:  false,
 	DisableComputeChecksums: false,
+	CompressMethod:          CompressMethodLz4,
 }
 
 type Config struct {
@@ -49,6 +55,7 @@ type Config struct {
 	MaxRetries              int
 	DisableParamValidation  bool
 	DisableComputeChecksums bool
+	CompressMethod          string
 }
 
 // Merge merges the newcfg attribute values into this Config. Each attribute
@@ -133,6 +140,12 @@ func (c Config) Merge(newcfg *Config) *Config {
 		cfg.DisableComputeChecksums = newcfg.DisableComputeChecksums
 	} else {
 		cfg.DisableComputeChecksums = c.DisableComputeChecksums
+	}
+
+	if newcfg.CompressMethod != "" {
+		cfg.CompressMethod = newcfg.CompressMethod
+	} else {
+		cfg.CompressMethod = c.CompressMethod
 	}
 
 	return &cfg

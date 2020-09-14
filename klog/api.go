@@ -48,19 +48,15 @@ func (k *Klog) newRequest(op *service.Operation, inputs []byte) *service.Request
 	return req
 }
 
-var opPutLogs *service.Operation
-
 //生成请求内容
 func (k *Klog) PutLogsRequest(input []byte, params string) (req *service.Request) {
 	oprw.Lock()
 	defer oprw.Unlock()
 
-	if opPutLogs == nil {
-		opPutLogs = &service.Operation{
-			Name:       "PutLogs",
-			HTTPMethod: "POST",
-			HTTPPath:   fmt.Sprintf("/PutLogs?%s", params),
-		}
+	opPutLogs := &service.Operation{
+		Name:       "PutLogs",
+		HTTPMethod: "POST",
+		HTTPPath:   fmt.Sprintf("/PutLogs?%s", params),
 	}
 
 	if input == nil {
@@ -69,12 +65,11 @@ func (k *Klog) PutLogsRequest(input []byte, params string) (req *service.Request
 
 	req = k.newRequest(opPutLogs, input)
 
-	req.Data = input
 	return
 }
 
-func (k *Klog) PutLogs(input *pb.LogGroup, targetProject, targetLogpool string) error {
-	params := fmt.Sprintf("ProjectName=%s&LogPoolName=%s", targetProject, targetLogpool)
+func (k *Klog) PutLogs(input *pb.LogGroup, targetProject, targetLogPool string) error {
+	params := fmt.Sprintf("ProjectName=%s&LogPoolName=%s", targetProject, targetLogPool)
 	bb, err := proto.Marshal(input)
 	if err != nil {
 		return err

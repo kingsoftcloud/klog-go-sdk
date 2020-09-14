@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"crypto/md5"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"github.com/ks3sdklib/aws-sdk-go/aws/awserr"
+	"github.com/pierrec/lz4"
 	"io"
 	"io/ioutil"
 	"ksyun.com/cbd/klog-sdk/internal/apierr"
@@ -54,6 +56,27 @@ func CommonHeaderHandler(r *Request) {
 	r.HTTPRequest.Header.Set("X-KSC-ACCOUNT-ID", r.Service.Config.AccountId)
 	r.HTTPRequest.Header.Set("x-klog-api-version", "0.1.0")
 	r.HTTPRequest.Header.Set("x-klog-signature-method", "hmac-sha1")
+}
+
+func CompressLz4(r *Request) {
+	dst := new(bytes.Buffer)
+	z := lz4.NewWriter(dst)
+	_, err := z.Write(r.Data)
+	if err != nil {
+		r.Error = apierr.New("CompressLz4", "failed to write", err)
+		return
+	}
+	err = z.Close()
+	if err != nil {
+		r.Error = apierr.New("CompressLz4", "failed to close", err)
+		return
+	}
+
+	compressed := dst.Bytes()
+
+	r.SetBufferBody(compressed)
+	r.Data = compressed
+	r.HTTPRequest.Header.Set("x-klog-compress-type", "lz4")
 }
 
 func ContentMD5(r *Request) {
@@ -179,10 +202,27 @@ func AfterRetryHandler(r *Request) {
 	}
 }
 
+type responseMessage struct {
+	ErrorCode    string `json:"ErrorCode"`
+	ErrorMessage string `json:"ErrorMessage"`
+}
+
 // ValidateResponseHandler is a request handler to validate service response.
 func ValidateResponseHandler(r *Request) {
 	if r.HTTPResponse.StatusCode == 0 || r.HTTPResponse.StatusCode >= 300 {
-		// this may be replaced by an UnmarshalError handler
-		r.Error = apierr.New("UnknownError", "unknown error", nil)
+		if r.HTTPResponse.Body != nil {
+			defer r.HTTPResponse.Body.Close()
+			if responseBody, err := ioutil.ReadAll(r.HTTPResponse.Body); err == nil {
+				result := new(responseMessage)
+				err = json.Unmarshal(responseBody, result)
+				if err == nil {
+					r.Error = apierr.New(result.ErrorCode, result.ErrorMessage, nil)
+					return
+				}
+			}
+		}
+
+		message := fmt.Sprintf("unknown error, code=%v", r.HTTPResponse.StatusCode)
+		r.Error = apierr.New("UnknownError", message, nil)
 	}
 }

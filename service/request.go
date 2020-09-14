@@ -54,7 +54,7 @@ func NewRequest(service *Service, operation *Operation, inputs []byte) *Request 
 	}
 
 	httpReq, _ := http.NewRequest(method, "", nil)
-	httpReq.URL, _ = url.Parse(service.Endpoint  + p)
+	httpReq.URL, _ = url.Parse(service.Endpoint + p)
 
 	r := &Request{
 		Service:     service,
@@ -67,7 +67,6 @@ func NewRequest(service *Service, operation *Operation, inputs []byte) *Request 
 		Error:       nil,
 		Data:        inputs,
 	}
-	//r.SetBufferBody([]byte{})
 	r.SetBufferBody(inputs)
 
 	return r
