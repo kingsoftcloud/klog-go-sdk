@@ -22,17 +22,16 @@ var initService func(*service.Service)
 var initRequest func(*service.Request)
 
 func New(config *service.Config) *Klog {
-	service := &service.Service{
-		Config:      service.DefaultConfig.Merge(config),
-		ServiceName: "klog",
-		APIVersion:  "0.1.0",
+	s := &service.Service{
+		Config:     service.DefaultConfig.Merge(config),
+		APIVersion: "0.1.0",
 	}
 
-	service.Initialize()
+	s.Initialize()
 
-	service.Handlers.Sign.PushBack(v2.Sign)
+	s.Handlers.Sign.PushBack(v2.Sign)
 
-	return &Klog{service}
+	return &Klog{s}
 }
 
 // newRequest creates a new request for a S3 operation and runs any
@@ -68,6 +67,7 @@ func (k *Klog) PutLogsRequest(input []byte, params string) (req *service.Request
 	return
 }
 
+// 底层API，一次上传多条log到指定日志池。是同步调用。
 func (k *Klog) PutLogs(input *pb.LogGroup, targetProject, targetLogPool string) error {
 	params := fmt.Sprintf("ProjectName=%s&LogPoolName=%s", targetProject, targetLogPool)
 	bb, err := proto.Marshal(input)

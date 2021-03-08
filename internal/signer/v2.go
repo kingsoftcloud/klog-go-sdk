@@ -55,16 +55,6 @@ func Sign(req *service.Request) {
 		return
 	}
 
-	region := req.Service.SigningRegion
-	if region == "" {
-		region = req.Service.Config.Region
-	}
-
-	name := req.Service.SigningName
-	if name == "" {
-		name = req.Service.ServiceName
-	}
-
 	s := signer{
 		Service:     req.Service,
 		Request:     req.HTTPRequest,
@@ -72,8 +62,6 @@ func Sign(req *service.Request) {
 		ExpireTime:  req.ExpireTime,
 		Query:       req.HTTPRequest.URL.Query(),
 		Body:        req.Body,
-		ServiceName: name,
-		Region:      region,
 		Credentials: req.Service.Config.Credentials,
 		Debug:       req.Service.Config.LogLevel,
 		Logger:      req.Service.Config.Logger,
@@ -112,7 +100,7 @@ func (v2 *signer) sign() error {
 
 	v2.build()
 
-	if v2.Debug > 0 {
+	if v2.Debug == 1 {
 		v2.logSigningInfo()
 	}
 

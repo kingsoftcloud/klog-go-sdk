@@ -19,10 +19,6 @@ import (
 )
 
 var (
-	// ErrMissingRegion is an error that is returned if region configuration is
-	// not found.
-	ErrMissingRegion error = apierr.New("MissingRegion", "could not find region configuration", nil)
-
 	// ErrMissingEndpoint is an error that is returned if an endpoint cannot be
 	// resolved for a service.
 	ErrMissingEndpoint error = apierr.New("MissingEndpoint", "'Endpoint' configuration is required for this service", nil)
@@ -32,9 +28,7 @@ var (
 // appropriate Region and Endpoint set. Will set r.Error if the endpoint or
 // region is not valid.
 func ValidateEndpointHandler(r *Request) {
-	if r.Service.SigningRegion == "" && r.Service.Config.Region == "" {
-		r.Error = ErrMissingRegion
-	} else if r.Service.Endpoint == "" {
+	if r.Service.Endpoint == "" {
 		r.Error = ErrMissingEndpoint
 	}
 }
@@ -53,7 +47,6 @@ func RequestIdHandler(r *Request) {
 func CommonHeaderHandler(r *Request) {
 	r.HTTPRequest.Header.Set("Content-Type", "application/x-protobuf")
 	r.HTTPRequest.Header.Set("klog-Host", r.Endpoint)
-	r.HTTPRequest.Header.Set("X-KSC-ACCOUNT-ID", r.Service.Config.AccountId)
 	r.HTTPRequest.Header.Set("x-klog-api-version", "0.1.0")
 	r.HTTPRequest.Header.Set("x-klog-signature-method", "hmac-sha1")
 }

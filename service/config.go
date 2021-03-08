@@ -24,13 +24,13 @@ const (
 	DefaultRetries = -1
 
 	// supported compress methods
-	CompressMethodLz4 = "lz4"
+	CompressMethodNone = "none"
+	CompressMethodLz4  = "lz4"
 )
 
 var DefaultConfig = &Config{
 	Credentials:             DefaultChainCredentials,
 	Endpoint:                "",
-	Region:                  "BEIJING",
 	DisableSSL:              true,
 	HTTPClient:              http.DefaultClient,
 	LogHTTPBody:             false,
@@ -45,12 +45,10 @@ var DefaultConfig = &Config{
 type Config struct {
 	Credentials             *credentials.Credentials
 	Endpoint                string
-	Region                  string
-	AccountId               string
 	DisableSSL              bool
 	HTTPClient              *http.Client
 	LogHTTPBody             bool
-	LogLevel                uint
+	LogLevel                uint // sdk自身日志， 0: 关闭；1: debug；2: info/warning/error
 	Logger                  io.Writer
 	MaxRetries              int
 	DisableParamValidation  bool
@@ -70,12 +68,6 @@ func (c Config) Merge(newcfg *Config) *Config {
 
 	cfg := Config{}
 
-	if newcfg.AccountId != "" {
-		cfg.AccountId = newcfg.AccountId
-	} else {
-		cfg.AccountId = c.AccountId
-	}
-
 	if newcfg.Credentials != nil {
 		cfg.Credentials = newcfg.Credentials
 	} else {
@@ -86,12 +78,6 @@ func (c Config) Merge(newcfg *Config) *Config {
 		cfg.Endpoint = newcfg.Endpoint
 	} else {
 		cfg.Endpoint = c.Endpoint
-	}
-
-	if newcfg.Region != "" {
-		cfg.Region = newcfg.Region
-	} else {
-		cfg.Region = c.Region
 	}
 
 	if newcfg.DisableSSL {

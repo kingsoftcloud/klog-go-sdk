@@ -1,36 +1,89 @@
-## How To Use
+# 使用方法
 
-### 引用相关包
+## 引用方法(暂行)
++ 在go.mod中，将ksyun.com/cbd/klog-sdk指向klog-sdk-go的文件所在目录：
+```
+replace (
+	ksyun.com/cbd/klog-sdk => /path/to/klog-sdk-go
+)
+```
 
-```go
+## 使用批量同步客户端
+
+```
     import (
-    	"xxxxxx"
-    	"xxxxxx"
+    	"time"
+    	
+        sdkCredentials "ksyun.com/cbd/klog-sdk/credentials"
+        sdk "ksyun.com/cbd/klog-sdk/klog"
+        sdkPb "ksyun.com/cbd/klog-sdk/protobuf"
+        sdkService "ksyun.com/cbd/klog-sdk/service"
     )
-
+    
+    // 鉴权配置
+    credentials := sdkCredentials.NewStaticCredentials("<AccessKeyID>", "<AccessKeySecret>", "")
+    
+    // klog配置
+    klogConfig := &sdkService.Config{
+        Credentials: credentials.NewStaticCredentials(AK, SK, ""),
+        Endpoint:    "klog-cn-beijing-internal.ksyun.com",
+        DisableSSL:  true,
+        MaxRetries:  3,
+       
+        // sdk自身日志，0: 关闭；1: debug；2: info/warning/error
+        LogLevel:    2,
+        LogHTTPBody: true,
+        Logger:      os.Stdout,
+    }
+    
+    // klog客户端
+    client := sdk.New(klogConfig)
+    
+    // 组装日志数据
+	log1 := &sdkPb.Log{
+        Time:     time.Now().UnixNano() / 1000000, // 举例日志产生时间的毫秒数
+        Contents: []*sdkPb.Log_Content{
+            {Key: "key1", Value: "value1"},
+            {Key: "key2", Value: "value2"},
+        },
+    }
+	log2 := &sdkPb.Log{
+        Time:     time.Now().UnixNano() / 1000000, // 举例日志产生时间的毫秒数
+        Contents: []*sdkPb.Log_Content{
+            {Key: "key1", Value: "value3"},
+            {Key: "key2", Value: "value4"},
+        },
+    }
+    logGroup := &sdkPb.LogGroup{
+        Logs:     make([]*sdkPb.Log, 0),
+        Filename: filename,
+        Source:   hostname,
+    }
+    logGroup.Logs = append(logGroup.Logs, log1)
+    logGroup.Logs = append(logGroup.Logs, log2)
+    
+    // 同步发送
+    err := client.PutLogs(logGroup, "<ProjectName>", "<LogPoolName>")
 ```
 
-### 初始化客户端
-
-```go
-     credentials := credentials.NewStaticCredentials("<AccessKeyID>","<AccessKeySecret>","")
-     client := klog.New(&service.Config{
-     		Credentials: credentials.NewStaticCredentials(AK, SK, ""),
-     		Endpoint:    "klog-cn-beijing-internal.ksyun.com",
-     		Region:      "cn-beijing-6",
-     		AccountId:   "",
-     		DisableSSL:  true,
-     		LogHTTPBody: true,
-     		LogLevel:    1,
-     		Logger:      os.Stdout,
-     		MaxRetries:  3,
-     	})
-
+## 使用异步客户端(推荐)
 ```
-
-### 推送数据
-
-```go
-    err := client.PutLogs("<InputData>", "<ProjectName>", "<TargetLogPool>")
-
+    // 异步配置
+    asyncClientOptions := &sdk.AsyncClientOptions{
+        ProjectName:         "<ProjectName>",
+        LogPoolName:         "<LogPoolName>",
+        Callback:            nil,    // 用户接收每条日志发送状态的回调函数（选填）
+        DropIfPoolNotExists: false,  // 日志池不存在时，是否丢弃日志（选填）
+        QueueSize:           1024,   // 等待发送日志时的缓冲队列长度（选填）
+    }
+    
+    // 异步客户端
+    asyncClient := sdk.NewAsyncClient(asyncClientOptions, klogConfig)
+    
+    // 推入发送队列，返回用于跟踪状态的seq number。
+    seqNo1 := asyncClient.PushLog(log1)
+    seqNo2 := asyncClient.PushLog(log2)
+    
+    // 用于进程退出
+    asyncClient.Stop()
 ```

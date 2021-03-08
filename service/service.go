@@ -3,7 +3,6 @@ package service
 import (
 	"fmt"
 	"github.com/ks3sdklib/aws-sdk-go/aws/awserr"
-	"ksyun.com/cbd/klog-sdk/internal/endpoints"
 	"math"
 	"net/http"
 	"net/http/httputil"
@@ -14,11 +13,8 @@ import (
 type Service struct {
 	Config            *Config
 	Handlers          Handlers
-	ServiceName       string
 	APIVersion        string
 	Endpoint          string
-	SigningName       string
-	SigningRegion     string
 	JSONVersion       string
 	RetryRules        func(*Request) time.Duration
 	ShouldRetry       func(*Request) bool
@@ -63,7 +59,10 @@ func (service *Service) Initialize() {
 		service.Handlers.Build.PushBack(CompressLz4)
 	}
 
-	service.Handlers.Build.PushBack(ContentMD5)
+	if !service.Config.DisableComputeChecksums {
+		service.Handlers.Build.PushBack(ContentMD5)
+	}
+
 	service.Handlers.Sign.PushBack(BuildContentLength)
 	service.Handlers.Send.PushBack(SendHandler)
 	service.Handlers.AfterRetry.PushBack(AfterRetryHandler)
@@ -74,17 +73,11 @@ func (service *Service) Initialize() {
 	if !service.Config.DisableParamValidation {
 		service.Handlers.Validate.PushBack(ValidateParameters)
 	}
-
 }
 
 // buildEndpoint builds the endpoint values the service will use to make requests with.
 func (service *Service) buildEndpoint() {
-	if service.Config.Endpoint != "" {
-		service.Endpoint = service.Config.Endpoint
-	} else {
-		service.Endpoint, service.SigningRegion =
-			endpoints.EndpointForRegion(service.ServiceName, service.Config.Region)
-	}
+	service.Endpoint = service.Config.Endpoint
 	if service.Endpoint != "" && !schemeRE.MatchString(service.Endpoint) {
 		scheme := "https"
 		if service.Config.DisableSSL {
@@ -98,7 +91,7 @@ func (service *Service) buildEndpoint() {
 // debug information.
 func (service *Service) AddDebugHandlers() {
 	out := service.Config.Logger
-	if service.Config.LogLevel == 0 {
+	if service.Config.LogLevel != 1 {
 		return
 	}
 
