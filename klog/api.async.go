@@ -209,7 +209,7 @@ func (o *AsyncClient) doCallback(log *pb.Log, seqNo uint64, err error) {
 
 func (o *AsyncClient) logf(format string, a ...interface{}) {
 	if o.KLog.Config.LogLevel >= 1 {
-		a = append(a, "\n")
+		format = fmt.Sprintf("%s\n", format)
 		_, _ = fmt.Fprintf(o.KLog.Config.Logger, format, a...)
 	}
 }
