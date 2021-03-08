@@ -1,11 +1,11 @@
 package klog
 
 import (
-	"fmt"
 	"github.com/golang/protobuf/proto"
 	v2 "ksyun.com/cbd/klog-sdk/internal/signer"
 	pb "ksyun.com/cbd/klog-sdk/protobuf"
 	"ksyun.com/cbd/klog-sdk/service"
+	"net/url"
 	"sync"
 )
 
@@ -48,18 +48,15 @@ func (k *Klog) newRequest(op *service.Operation, inputs []byte) *service.Request
 }
 
 //生成请求内容
-func (k *Klog) PutLogsRequest(input []byte, params string) (req *service.Request) {
+func (k *Klog) PutLogsRequest(input []byte, params *url.Values) (req *service.Request) {
 	oprw.Lock()
 	defer oprw.Unlock()
 
 	opPutLogs := &service.Operation{
-		Name:       "PutLogs",
-		HTTPMethod: "POST",
-		HTTPPath:   fmt.Sprintf("/PutLogs?%s", params),
-	}
-
-	if input == nil {
-		input = []byte{}
+		Name:   "PutLogs",
+		Method: "POST",
+		Path:   "/PutLogs",
+		Params: params,
 	}
 
 	req = k.newRequest(opPutLogs, input)
@@ -69,7 +66,10 @@ func (k *Klog) PutLogsRequest(input []byte, params string) (req *service.Request
 
 // 底层API，一次上传多条log到指定日志池。是同步调用。
 func (k *Klog) PutLogs(input *pb.LogGroup, targetProject, targetLogPool string) error {
-	params := fmt.Sprintf("ProjectName=%s&LogPoolName=%s", targetProject, targetLogPool)
+	params := &url.Values{}
+	params.Add("ProjectName", targetProject)
+	params.Add("LogPoolName", targetLogPool)
+
 	bb, err := proto.Marshal(input)
 	if err != nil {
 		return err

@@ -69,10 +69,6 @@ func (service *Service) Initialize() {
 	service.Handlers.ValidateResponse.PushBack(ValidateResponseHandler)
 	service.AddDebugHandlers()
 	service.buildEndpoint()
-
-	if !service.Config.DisableParamValidation {
-		service.Handlers.Validate.PushBack(ValidateParameters)
-	}
 }
 
 // buildEndpoint builds the endpoint values the service will use to make requests with.

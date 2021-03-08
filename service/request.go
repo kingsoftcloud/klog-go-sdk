@@ -6,7 +6,6 @@ import (
 	"io/ioutil"
 	"net/http"
 	"net/url"
-	"reflect"
 	"strings"
 	"time"
 )
@@ -19,53 +18,39 @@ type Request struct {
 	*Service
 	Handlers     Handlers
 	Time         time.Time
-	ExpireTime   time.Duration
-	Operation    *Operation
 	HTTPRequest  *http.Request
 	HTTPResponse *http.Response
 	Body         io.ReadSeeker
 	bodyStart    int64 // offset from beginning of Body that the request body starts
-	Params       interface{}
 	Error        error
-	Data         []byte
 	RequestID    string
 	RetryCount   uint
 	Retryable    SettableBool
 	RetryDelay   time.Duration
 
+	data  []byte
 	built bool
 }
 
 // NewRequest returns a new Request pointer for the service API
 // operation and parameters.
-//
-// Params is any value of input parameters to be the request payload.
-// Data is pointer value to an object which the request's response
-// payload will be deserialized to.
-func NewRequest(service *Service, operation *Operation, inputs []byte) *Request {
-	method := operation.HTTPMethod
-	if method == "" {
-		method = "POST"
-	}
+func NewRequest(service *Service, op *Operation, inputs []byte) *Request {
+	httpReq, _ := http.NewRequest(op.Method, "", nil)
 
-	p := operation.HTTPPath
-	if p == "" {
-		p = "/"
-	}
+	u, _ := url.Parse(service.Endpoint)
+	u.Path = op.Path
+	u.RawQuery = op.Params.Encode()
 
-	httpReq, _ := http.NewRequest(method, "", nil)
-	httpReq.URL, _ = url.Parse(service.Endpoint + p)
+	httpReq.URL = u
 
 	r := &Request{
 		Service:     service,
 		Handlers:    service.Handlers.copy(),
 		Time:        time.Now(),
-		ExpireTime:  0,
-		Operation:   operation,
 		HTTPRequest: httpReq,
 		Body:        nil,
 		Error:       nil,
-		Data:        inputs,
+		data:        inputs,
 	}
 	r.SetBufferBody(inputs)
 
@@ -94,18 +79,12 @@ func (r *Request) WillRetry() bool {
 	return r.Error != nil && r.Retryable.Get() && r.RetryCount < r.Service.MaxRetries()
 }
 
-// ParamsFilled returns if the request's parameters have been populated
-// and the parameters are valid. False is returned if no parameters are
-// provided or invalid.
-func (r *Request) ParamsFilled() bool {
-	return r.Params != nil && reflect.ValueOf(r.Params).Elem().IsValid()
-}
-
 // An Operation is the service API operation to be made.
 type Operation struct {
-	Name       string
-	HTTPMethod string
-	HTTPPath   string
+	Name   string
+	Method string
+	Path   string
+	Params *url.Values
 	*Paginator
 }
 

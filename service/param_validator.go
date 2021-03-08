@@ -2,25 +2,9 @@ package service
 
 import (
 	"fmt"
-	"ksyun.com/cbd/klog-sdk/internal/apierr"
 	"reflect"
 	"strings"
 )
-
-// ValidateParameters is a request handler to validate the input parameters.
-// Validating parameters only has meaning if done prior to the request being sent.
-func ValidateParameters(r *Request) {
-	if r.ParamsFilled() {
-		v := validator{errors: []string{}}
-		v.validateAny(reflect.ValueOf(r.Params), "")
-
-		if count := len(v.errors); count > 0 {
-			format := "%d validation errors:\n- %s"
-			msg := fmt.Sprintf(format, count, strings.Join(v.errors, "\n- "))
-			r.Error = apierr.New("InvalidParameter", msg, nil)
-		}
-	}
-}
 
 // A validator validates values. Collects validations errors which occurs.
 type validator struct {

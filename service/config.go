@@ -37,7 +37,6 @@ var DefaultConfig = &Config{
 	LogLevel:                0,
 	Logger:                  os.Stdout,
 	MaxRetries:              DefaultRetries,
-	DisableParamValidation:  false,
 	DisableComputeChecksums: false,
 	CompressMethod:          CompressMethodLz4,
 }
@@ -51,7 +50,6 @@ type Config struct {
 	LogLevel                uint // sdk自身日志， 0: 关闭；1: debug；2: info/warning/error
 	Logger                  io.Writer
 	MaxRetries              int
-	DisableParamValidation  bool
 	DisableComputeChecksums bool
 	CompressMethod          string
 }
@@ -114,12 +112,6 @@ func (c Config) Merge(newcfg *Config) *Config {
 		cfg.MaxRetries = newcfg.MaxRetries
 	} else {
 		cfg.MaxRetries = c.MaxRetries
-	}
-
-	if newcfg.DisableParamValidation {
-		cfg.DisableParamValidation = newcfg.DisableParamValidation
-	} else {
-		cfg.DisableParamValidation = c.DisableParamValidation
 	}
 
 	if newcfg.DisableComputeChecksums {

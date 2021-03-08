@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"google.golang.org/protobuf/proto"
 	"ksyun.com/cbd/klog-sdk/internal/apierr"
-	"ksyun.com/cbd/klog-sdk/internal/random"
-	"ksyun.com/cbd/klog-sdk/internal/sequence"
 	pb "ksyun.com/cbd/klog-sdk/protobuf"
 	"ksyun.com/cbd/klog-sdk/service"
 	"sync"
@@ -85,7 +83,7 @@ func NewAsyncClient(options *AsyncClientOptions, kLogConfig *service.Config) *As
 // seq no.只在进程内有效。
 func (o *AsyncClient) PushLog(log *pb.Log) uint64 {
 	ev := &event{
-		seqNo: sequence.GetSeqNo(),
+		seqNo: service.GetSeqNo(),
 		log:   log,
 	}
 	o.ch <- ev
@@ -173,7 +171,7 @@ func (o *AsyncClient) send() {
 
 		// 其他问题都需要重试
 		count++
-		timer := random.MakeRandomTimer(count)
+		timer := service.MakeRandomTimer(count)
 		select {
 		case <-timer.C:
 			continue

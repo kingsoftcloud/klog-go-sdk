@@ -24,9 +24,6 @@ var (
 	ErrMissingEndpoint error = apierr.New("MissingEndpoint", "'Endpoint' configuration is required for this service", nil)
 )
 
-// ValidateEndpointHandler is a request handler to validate a request had the
-// appropriate Region and Endpoint set. Will set r.Error if the endpoint or
-// region is not valid.
 func ValidateEndpointHandler(r *Request) {
 	if r.Service.Endpoint == "" {
 		r.Error = ErrMissingEndpoint
@@ -54,7 +51,7 @@ func CommonHeaderHandler(r *Request) {
 func CompressLz4(r *Request) {
 	dst := new(bytes.Buffer)
 	z := lz4.NewWriter(dst)
-	_, err := z.Write(r.Data)
+	_, err := z.Write(r.data)
 	if err != nil {
 		r.Error = apierr.New("CompressLz4", "failed to write", err)
 		return
@@ -68,7 +65,6 @@ func CompressLz4(r *Request) {
 	compressed := dst.Bytes()
 
 	r.SetBufferBody(compressed)
-	r.Data = compressed
 	r.HTTPRequest.Header.Set("x-klog-compress-type", "lz4")
 }
 
