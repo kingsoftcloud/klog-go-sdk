@@ -24,7 +24,7 @@ const (
 	DefaultRetries = -1
 
 	// supported compress methods
-	CompressMethodNone = "none"
+	CompressMethodNone = ""
 	CompressMethodLz4  = "lz4"
 )
 
