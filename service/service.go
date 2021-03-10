@@ -1,7 +1,6 @@
 package service
 
 import (
-	"fmt"
 	"github.com/ks3sdklib/aws-sdk-go/aws/awserr"
 	"math"
 	"net/http"
@@ -67,7 +66,9 @@ func (service *Service) Initialize() {
 	service.Handlers.Send.PushBack(SendHandler)
 	service.Handlers.AfterRetry.PushBack(AfterRetryHandler)
 	service.Handlers.ValidateResponse.PushBack(ValidateResponseHandler)
-	service.AddDebugHandlers()
+	if service.Config.Debug {
+		service.AddDebugHandlers()
+	}
 	service.buildEndpoint()
 }
 
@@ -86,30 +87,23 @@ func (service *Service) buildEndpoint() {
 // AddDebugHandlers injects debug logging handlers into the service to log request
 // debug information.
 func (service *Service) AddDebugHandlers() {
-	out := service.Config.Logger
-	if service.Config.LogLevel != 1 {
-		return
-	}
-
 	service.Handlers.Send.PushFront(func(r *Request) {
-		logBody := r.Config.LogHTTPBody
-		dumpedBody, _ := httputil.DumpRequestOut(r.HTTPRequest, logBody)
+		dumpedBody, _ := httputil.DumpRequestOut(r.HTTPRequest, false)
 
-		fmt.Fprintf(out, "---[ REQUEST POST-SIGN ]-----------------------------\n")
-		fmt.Fprintf(out, "REQUEST BODY SIZE %d\n", len(string(dumpedBody)))
-		fmt.Fprintf(out, "%s\n", string(dumpedBody))
-		fmt.Fprintf(out, "-----------------------------------------------------\n")
+		r.Config.Logger.Debugf("---[ REQUEST POST-SIGN ]-----------------------------\nREQUEST BODY SIZE %d\n%s\n-----------------------------------------------------\n",
+			len(string(dumpedBody)), string(dumpedBody))
 	})
 	service.Handlers.Send.PushBack(func(r *Request) {
-		fmt.Fprintf(out, "---[ RESPONSE ]--------------------------------------\n")
 		if r.HTTPResponse != nil {
-			logBody := r.Config.LogHTTPBody
-			dumpedBody, _ := httputil.DumpResponse(r.HTTPResponse, logBody)
-			fmt.Fprintf(out, "%s\n", string(dumpedBody))
+			dumpedBody, _ := httputil.DumpResponse(r.HTTPResponse, false)
+
+			r.Config.Logger.Debugf("---[ RESPONSE ]--------------------------------------\n%s\n-----------------------------------------------------\n",
+				string(dumpedBody))
+
 		} else if r.Error != nil {
-			fmt.Fprintf(out, "%s\n", r.Error)
+			r.Config.Logger.Debugf("---[ RESPONSE ]--------------------------------------\n%s\n-----------------------------------------------------\n",
+				r.Error.Error())
 		}
-		fmt.Fprintf(out, "-----------------------------------------------------\n")
 	})
 }
 

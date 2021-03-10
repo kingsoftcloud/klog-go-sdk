@@ -172,7 +172,7 @@ func (o *AsyncClient) send() {
 			}
 		}
 
-		o.logf("ERROR AsyncClient.Send: sleep then retry, project=%s, pool=%s, err=%s", o.ProjectName, o.LogPoolName, err.Error())
+		o.KLog.Config.Logger.Errorf("klog.AsyncClient.Send: sleep then retry, project=%s, pool=%s, err=%s", o.ProjectName, o.LogPoolName, err.Error())
 
 		// 其他问题都需要重试
 		count++
@@ -182,7 +182,7 @@ func (o *AsyncClient) send() {
 			continue
 		case <-o.ctx.Done():
 			// 收到停止信号
-			o.logf("INFO AsyncClient.Send: cancel received, stop retry, project=%s, pool=%s", o.ProjectName, o.LogPoolName)
+			o.KLog.Config.Logger.Infof("INFO AsyncClient.Send: cancel received, stop retry, project=%s, pool=%s", o.ProjectName, o.LogPoolName)
 			return
 		}
 	}
@@ -207,13 +207,6 @@ func (o *AsyncClient) removeInvalidLogs() {
 func (o *AsyncClient) doCallback(log *pb.Log, seqNo uint64, err error) {
 	if o.callback != nil {
 		o.callback(log, seqNo, err)
-	}
-}
-
-func (o *AsyncClient) logf(format string, a ...interface{}) {
-	if o.KLog.Config.LogLevel >= 1 {
-		format = fmt.Sprintf("%s\n", format)
-		_, _ = fmt.Fprintf(o.KLog.Config.Logger, format, a...)
 	}
 }
 

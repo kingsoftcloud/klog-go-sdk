@@ -28,12 +28,12 @@ replace (
         Credentials: credentials.NewStaticCredentials(AK, SK, ""),
         Endpoint:    "klog-cn-beijing-internal.ksyun.com",
         DisableSSL:  true,
-        MaxRetries:  3,
        
-        // sdk自身日志，0: 关闭；1: debug；2: info/warning/error
-        LogLevel:    2,
-        LogHTTPBody: true,
-        Logger:      os.Stdout,
+        // sdk自身日志，可使用符合sdkService.Logger接口的日志对象。
+        // 也可使用klog自带的简单日志模块sdkService.StdOutLogger。
+        Logger:      nil,
+        // 是否打印请求头、响应头
+        Debug:       false,
     }
     
     // klog客户端

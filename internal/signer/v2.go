@@ -4,8 +4,6 @@ import (
 	"crypto/hmac"
 	"crypto/sha1"
 	"encoding/base64"
-	"fmt"
-	"io"
 	"ksyun.com/cbd/klog-sdk/credentials"
 	"ksyun.com/cbd/klog-sdk/service"
 	"net/http"
@@ -24,8 +22,6 @@ type signer struct {
 	Time        time.Time
 	CredValues  credentials.Value
 	Credentials *credentials.Credentials
-	Debug       uint
-	Logger      io.Writer
 
 	formattedTime string
 
@@ -46,8 +42,6 @@ func Sign(req *service.Request) {
 		Request:     req.HTTPRequest,
 		Time:        req.Time,
 		Credentials: req.Service.Config.Credentials,
-		Debug:       req.Service.Config.LogLevel,
-		Logger:      req.Service.Config.Logger,
 	}
 
 	req.Error = s.sign()
@@ -66,18 +60,16 @@ func (v2 *signer) sign() error {
 
 	v2.build()
 
-	if v2.Debug == 1 {
-		v2.logSigningInfo()
-	}
+	v2.logSigningInfo()
 
 	return nil
 }
 
 func (v2 *signer) logSigningInfo() {
-	out := v2.Logger
-	fmt.Fprintf(out, "---[ STRING TO SIGN ]--------------------------------\n")
-	fmt.Fprintln(out, v2.stringToSign)
-	fmt.Fprintf(out, "-----------------------------------------------------\n")
+	if v2.Service.Config.Debug {
+		v2.Service.Config.Logger.Debugf("---[ STRING TO SIGN ]--------------------------------\n%s\n-----------------------------------------------------\n",
+			v2.stringToSign)
+	}
 }
 
 func (v2 *signer) build() {

@@ -1,10 +1,8 @@
 package service
 
 import (
-	"io"
 	"ksyun.com/cbd/klog-sdk/credentials"
 	"net/http"
-	"os"
 )
 
 // DefaultChainCredentials is a Credentials which will find the first available
@@ -33,9 +31,8 @@ var DefaultConfig = &Config{
 	Endpoint:                "",
 	DisableSSL:              true,
 	HTTPClient:              http.DefaultClient,
-	LogHTTPBody:             false,
-	LogLevel:                0,
-	Logger:                  os.Stdout,
+	Logger:                  new(EmptyLogger),
+	Debug:                   false,
 	MaxRetries:              DefaultRetries,
 	DisableComputeChecksums: false,
 	CompressMethod:          CompressMethodLz4,
@@ -46,9 +43,8 @@ type Config struct {
 	Endpoint                string
 	DisableSSL              bool
 	HTTPClient              *http.Client
-	LogHTTPBody             bool
-	LogLevel                uint // sdk自身日志， 0: 关闭；1: debug；2: info/warning/error
-	Logger                  io.Writer
+	Logger                  Logger
+	Debug                   bool
 	MaxRetries              int
 	DisableComputeChecksums bool
 	CompressMethod          string
@@ -90,22 +86,16 @@ func (c Config) Merge(newcfg *Config) *Config {
 		cfg.HTTPClient = c.HTTPClient
 	}
 
-	if newcfg.LogHTTPBody {
-		cfg.LogHTTPBody = newcfg.LogHTTPBody
-	} else {
-		cfg.LogHTTPBody = c.LogHTTPBody
-	}
-
-	if newcfg.LogLevel != 0 {
-		cfg.LogLevel = newcfg.LogLevel
-	} else {
-		cfg.LogLevel = c.LogLevel
-	}
-
 	if newcfg.Logger != nil {
 		cfg.Logger = newcfg.Logger
 	} else {
 		cfg.Logger = c.Logger
+	}
+
+	if newcfg.Debug != c.Debug {
+		cfg.Debug = newcfg.Debug
+	} else {
+		cfg.Debug = c.Debug
 	}
 
 	if newcfg.MaxRetries != DefaultRetries {
