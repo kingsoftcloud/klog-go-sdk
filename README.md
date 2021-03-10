@@ -40,14 +40,14 @@ replace (
     client := sdk.New(klogConfig)
     
     // 组装日志数据
-	log1 := &sdkPb.Log{
+    log1 := &sdkPb.Log{
         Time:     time.Now().UnixNano() / 1000000, // 举例日志产生时间的毫秒数
         Contents: []*sdkPb.Log_Content{
             {Key: "key1", Value: "value1"},
             {Key: "key2", Value: "value2"},
         },
     }
-	log2 := &sdkPb.Log{
+    log2 := &sdkPb.Log{
         Time:     time.Now().UnixNano() / 1000000, // 举例日志产生时间的毫秒数
         Contents: []*sdkPb.Log_Content{
             {Key: "key1", Value: "value3"},
@@ -73,11 +73,11 @@ replace (
         ProjectName:         "<ProjectName>",
         LogPoolName:         "<LogPoolName>",
 
-		// 用户接收每条日志发送状态的回调函数（选填）
-		// func(log *pb.Log, seqNo uint64, err error)
-		// log: 日志数据
-		// seqNo: 日志顺序号
-		// err: nil表示发送成功。非nil表示错误，并且该条日志被丢弃。
+        // 用户接收每条日志发送状态的回调函数（选填）
+        // func(log *pb.Log, seqNo uint64, err error)
+        // log: 日志数据
+        // seqNo: 日志顺序号
+        // err: nil表示发送成功。非nil表示错误，并且该条日志被丢弃。
         Callback:            nil,
 
         // 日志池不存在时，是否丢弃日志（选填）
@@ -95,5 +95,5 @@ replace (
     seqNo2 := asyncClient.PushLog(log2)
     
     // 用于进程退出
-    asyncClient.Stop()
+    asyncClient.Stop(true)
 ```
