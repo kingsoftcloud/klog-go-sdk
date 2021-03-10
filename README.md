@@ -32,7 +32,7 @@ replace (
         // sdk自身日志，可使用符合sdkService.Logger接口的日志对象。
         // 也可使用klog自带的简单日志模块sdkService.StdOutLogger。
         Logger:      nil,
-        // 是否打印请求头、响应头
+        // 是否打印请求头、响应头等
         Debug:       false,
     }
     
@@ -72,15 +72,25 @@ replace (
     asyncClientOptions := &sdk.AsyncClientOptions{
         ProjectName:         "<ProjectName>",
         LogPoolName:         "<LogPoolName>",
-        Callback:            nil,    // 用户接收每条日志发送状态的回调函数（选填）
-        DropIfPoolNotExists: false,  // 日志池不存在时，是否丢弃日志（选填）
-        QueueSize:           2048,   // 等待发送日志时的缓冲队列长度（选填）
+
+		// 用户接收每条日志发送状态的回调函数（选填）
+		// func(log *pb.Log, seqNo uint64, err error)
+		// log: 日志数据
+		// seqNo: 日志顺序号
+		// err: nil表示发送成功。非nil表示错误，并且该条日志被丢弃。
+        Callback:            nil,
+
+        // 日志池不存在时，是否丢弃日志（选填）
+        DropIfPoolNotExists: false,
+
+        // 等待发送日志时的缓冲队列长度（选填）
+        QueueSize:           2048,   
     }
     
     // 异步客户端
     asyncClient := sdk.NewAsyncClient(asyncClientOptions, klogConfig)
     
-    // 推入发送队列，返回用于跟踪状态的seq number。
+    // 推入发送队列，返回用于跟踪状态的顺序号。
     seqNo1 := asyncClient.PushLog(log1)
     seqNo2 := asyncClient.PushLog(log2)
     

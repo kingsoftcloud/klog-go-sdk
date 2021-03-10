@@ -90,18 +90,18 @@ func (service *Service) AddDebugHandlers() {
 	service.Handlers.Send.PushFront(func(r *Request) {
 		dumpedBody, _ := httputil.DumpRequestOut(r.HTTPRequest, false)
 
-		r.Config.Logger.Debugf("---[ REQUEST POST-SIGN ]-----------------------------\nREQUEST BODY SIZE %d\n%s\n-----------------------------------------------------\n",
+		r.Config.Logger.Infof("---[ REQUEST POST-SIGN ]-----------------------------\nREQUEST BODY SIZE %d\n%s\n-----------------------------------------------------\n",
 			len(string(dumpedBody)), string(dumpedBody))
 	})
 	service.Handlers.Send.PushBack(func(r *Request) {
 		if r.HTTPResponse != nil {
 			dumpedBody, _ := httputil.DumpResponse(r.HTTPResponse, false)
 
-			r.Config.Logger.Debugf("---[ RESPONSE ]--------------------------------------\n%s\n-----------------------------------------------------\n",
+			r.Config.Logger.Infof("---[ RESPONSE ]--------------------------------------\n%s\n-----------------------------------------------------\n",
 				string(dumpedBody))
 
 		} else if r.Error != nil {
-			r.Config.Logger.Debugf("---[ RESPONSE ]--------------------------------------\n%s\n-----------------------------------------------------\n",
+			r.Config.Logger.Infof("---[ RESPONSE ]--------------------------------------\n%s\n-----------------------------------------------------\n",
 				r.Error.Error())
 		}
 	})
