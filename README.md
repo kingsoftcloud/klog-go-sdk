@@ -10,7 +10,7 @@ replace (
 
 ## 使用批量同步客户端
 
-```
+```go
     import (
     	"time"
     	
@@ -67,14 +67,14 @@ replace (
 ```
 
 ## 使用异步客户端(推荐)
-```
+```go
     // 异步配置
     asyncClientOptions := &sdk.AsyncClientOptions{
         ProjectName:         "<ProjectName>",
         LogPoolName:         "<LogPoolName>",
         Callback:            nil,    // 用户接收每条日志发送状态的回调函数（选填）
         DropIfPoolNotExists: false,  // 日志池不存在时，是否丢弃日志（选填）
-        QueueSize:           1024,   // 等待发送日志时的缓冲队列长度（选填）
+        QueueSize:           2048,   // 等待发送日志时的缓冲队列长度（选填）
     }
     
     // 异步客户端

@@ -40,9 +40,14 @@ type AsyncClient struct {
 }
 
 type AsyncClientOptions struct {
-	ProjectName         string
-	LogPoolName         string
-	Callback            func(*pb.Log, uint64, error)
+	ProjectName string
+	LogPoolName string
+
+	// Callback: 每条日志在发送成功或丢弃时调用。
+	// log: 日志数据
+	// seqNo: 日志顺序号
+	// err: nil表示发送成功。非nil表示错误，并且该条日志被丢弃。
+	Callback            func(log *pb.Log, seqNo uint64, err error)
 	DropIfPoolNotExists bool
 	QueueSize           int
 }
@@ -56,7 +61,7 @@ type event struct {
 func NewAsyncClient(options *AsyncClientOptions, kLogConfig *service.Config) *AsyncClient {
 	ctx, cancel := context.WithCancel(context.Background())
 
-	queueSize := 1024
+	queueSize := 2048
 	if options.QueueSize != 0 {
 		queueSize = options.QueueSize
 	}
