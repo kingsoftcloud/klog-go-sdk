@@ -151,9 +151,9 @@ func (o *AsyncClient) send() {
 		o.lastSendAt = time.Now()
 	}()
 
-	lg := &pb.LogGroup{Logs: o.buf}
-
 	for {
+		lg := &pb.LogGroup{Logs: o.buf}
+
 		// 发送请求
 		err = o.KLog.PutLogs(lg, o.ProjectName, o.LogPoolName)
 		if err == nil {
@@ -164,6 +164,14 @@ func (o *AsyncClient) send() {
 		if IsError(err, MaxKeyCountExceeded) || IsError(err, MaxKeySizeExceeded) || IsError(err, MaxValueSizeExceeded) || IsError(err, PostBodyInvalid) || err.Error() == "string field contains invalid UTF-8" {
 			// 存在有问题的日志，而且不可能发出去，丢弃后重试
 			o.removeInvalidLogs()
+
+			if len(o.buf) == 0 {
+				return
+			}
+			if err.Error() == "string field contains invalid UTF-8" {
+				continue
+			}
+
 		} else if IsError(err, UserNotExist) || IsError(err, ProjectOrLogPoolNotExist) {
 			// 用户未开通kLog或日志池不存在
 			if o.dropIfLogPoolNotExists {
