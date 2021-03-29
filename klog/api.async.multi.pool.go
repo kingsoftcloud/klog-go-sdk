@@ -4,10 +4,11 @@ import (
 	"fmt"
 	pb "ksyun.com/cbd/klog-sdk/protobuf"
 	"ksyun.com/cbd/klog-sdk/service"
+	"sync"
 )
 
 type AsyncMultiPoolClient struct {
-	AsyncClients map[string]*AsyncClient
+	AsyncClients sync.Map
 	KLogConfig   *service.Config
 	Options      *AsyncMultiPoolClientOptions
 }
@@ -20,7 +21,7 @@ type AsyncMultiPoolClientOptions struct {
 
 func NewAsyncMultiPoolClient(options *AsyncMultiPoolClientOptions, kLogConfig *service.Config) *AsyncMultiPoolClient {
 	return &AsyncMultiPoolClient{
-		AsyncClients: make(map[string]*AsyncClient, 0),
+		AsyncClients: sync.Map{},
 		KLogConfig:   kLogConfig,
 		Options:      options,
 	}
@@ -28,10 +29,9 @@ func NewAsyncMultiPoolClient(options *AsyncMultiPoolClientOptions, kLogConfig *s
 
 func (o *AsyncMultiPoolClient) PushLog(projectName, logPoolName string, log *pb.Log) uint64 {
 	var client *AsyncClient
-	var ok bool
 	key := fmt.Sprintf("%s\001%s", projectName, logPoolName)
 
-	if client, ok = o.AsyncClients[key]; !ok {
+	if itf, ok := o.AsyncClients.Load(key); !ok {
 		client = NewAsyncClient(&AsyncClientOptions{
 			ProjectName:         projectName,
 			LogPoolName:         logPoolName,
@@ -39,16 +39,22 @@ func (o *AsyncMultiPoolClient) PushLog(projectName, logPoolName string, log *pb.
 			DropIfPoolNotExists: o.Options.DropIfPoolNotExists,
 			QueueSize:           o.Options.QueueSize,
 		}, o.KLogConfig)
-		o.AsyncClients[key] = client
+		o.AsyncClients.Store(key, client)
+	} else {
+		client, _ = itf.(*AsyncClient)
 	}
 	return client.PushLog(log)
 }
 
 func (o *AsyncMultiPoolClient) Stop() {
-	for _, client := range o.AsyncClients {
+	o.AsyncClients.Range(func(_, clientInterface interface{}) bool {
+		client, _ := clientInterface.(*AsyncClient)
 		client.Stop(false)
-	}
-	for _, client := range o.AsyncClients {
+		return true
+	})
+	o.AsyncClients.Range(func(_, clientInterface interface{}) bool {
+		client, _ := clientInterface.(*AsyncClient)
 		client.wg.Wait()
-	}
+		return true
+	})
 }
