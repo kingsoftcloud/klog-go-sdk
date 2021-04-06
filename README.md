@@ -116,8 +116,8 @@ replace (
     client := sdk.NewAsyncMultiPoolClient(asyncMultiPoolClientOptions, klogConfig)
     
     // 推入发送队列，返回用于跟踪状态的顺序号。
-    seqNo1 := asyncClient.PushLog("<projectName1>", "<logPoolName1>", log1)
-    seqNo2 := asyncClient.PushLog("<projectName2>", "<logPoolName2>", log2)
+    seqNo1 := client.PushLog("<projectName1>", "<logPoolName1>", log1)
+    seqNo2 := client.PushLog("<projectName2>", "<logPoolName2>", log2)
     
     // 用于进程退出
     client.Stop(true)
