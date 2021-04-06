@@ -97,3 +97,29 @@ replace (
     // 用于进程退出
     asyncClient.Stop(true)
 ```
+## 多日志池异步客户端
+用于向同一个用户的多个日志池发送数据
+```go
+    // 
+     asyncMultiPoolClientOptions := &sdk.AsyncMultiPoolClientOptions{
+        // 同AsyncClientOptions
+        Callback:            nil,
+
+        // 同AsyncClientOptions
+        DropIfPoolNotExists: false,
+
+        // 同AsyncClientOptions
+        QueueSize:           2048,   
+    }
+    
+    // 多日志池异步客户端
+    client := sdk.NewAsyncMultiPoolClient(asyncMultiPoolClientOptions, klogConfig)
+    
+    // 推入发送队列，返回用于跟踪状态的顺序号。
+    seqNo1 := asyncClient.PushLog("<projectName1>", "<logPoolName1>", log1)
+    seqNo2 := asyncClient.PushLog("<projectName2>", "<logPoolName2>", log2)
+    
+    // 用于进程退出
+    client.Stop(true)
+```
+
