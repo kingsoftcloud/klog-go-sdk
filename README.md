@@ -1,10 +1,10 @@
 # 使用方法
 
 ## 引用方法(暂行)
-+ 在go.mod中，将ksyun.com/cbd/klog-sdk指向klog-sdk-go的文件所在目录：
++ 在go.mod中，将ksyun.com/cbd/klog-sdk指向klog-go-sdk的文件所在目录：
 ```
 replace (
-	ksyun.com/cbd/klog-sdk => /path/to/klog-sdk-go
+	ksyun.com/cbd/klog-sdk => /path/to/klog-go-sdk
 )
 ```
 
