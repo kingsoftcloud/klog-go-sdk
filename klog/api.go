@@ -24,7 +24,7 @@ var initRequest func(*service.Request)
 func New(config *service.Config) *Klog {
 	s := &service.Service{
 		Config:     service.DefaultConfig.Merge(config),
-		APIVersion: "0.1.0",
+		APIVersion: "0.2",
 	}
 
 	s.Initialize()
