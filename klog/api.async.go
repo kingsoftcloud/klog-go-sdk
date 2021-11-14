@@ -26,7 +26,6 @@ const (
 type AsyncClient struct {
 	KLog        *Klog
 	options     *AsyncClientOptions
-	callback    func(*pb.Log, uint64, error)
 	rateLimiter *internal.RateLimit
 	downSampler *internal.DownSampler
 
@@ -81,7 +80,7 @@ func NewAsyncClient(options *AsyncClientOptions, kLogConfig *service.Config) *As
 
 	c := &AsyncClient{
 		KLog:       New(kLogConfig),
-		callback:   options.Callback,
+		options:    options,
 		ch:         make(chan *event, options.QueueSize),
 		buf:        make([]*pb.Log, 0),
 		lastSendAt: time.Now(),
@@ -235,8 +234,8 @@ func (o *AsyncClient) send() {
 }
 
 func (o *AsyncClient) doCallback(log *pb.Log, seqNo uint64, err error) {
-	if o.callback != nil {
-		o.callback(log, seqNo, err)
+	if o.options.Callback != nil {
+		o.options.Callback(log, seqNo, err)
 	}
 }
 
