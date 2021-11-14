@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"google.golang.org/protobuf/proto"
+	"ksyun.com/cbd/klog-sdk/internal"
 	"ksyun.com/cbd/klog-sdk/internal/apierr"
 	pb "ksyun.com/cbd/klog-sdk/protobuf"
 	"ksyun.com/cbd/klog-sdk/service"
@@ -13,7 +14,7 @@ import (
 )
 
 const (
-	MaxKeyCount        = 900     // amount
+	MaxKeyCount        = 1000    // amount
 	MaxKeySize         = 1 << 20 // byte
 	MaxValueSize       = 1 << 20 // byte
 	MaxBulkSize        = 4 << 10 // amount
@@ -23,20 +24,20 @@ const (
 )
 
 type AsyncClient struct {
-	ProjectName string
-	LogPoolName string
 	KLog        *Klog
+	options     *AsyncClientOptions
+	callback    func(*pb.Log, uint64, error)
+	rateLimiter *internal.RateLimit
+	downSampler *internal.DownSampler
 
-	dropIfLogPoolNotExists bool
-	callback               func(*pb.Log, uint64, error)
-	ch                     chan *event
-	lastSendAt             time.Time
-	idBuf                  []uint64
-	buf                    []*pb.Log
-	bufSize                int
-	wg                     *sync.WaitGroup
-	ctx                    context.Context
-	cancel                 context.CancelFunc
+	ch         chan *event
+	lastSendAt time.Time
+	idBuf      []uint64
+	buf        []*pb.Log
+	bufSize    int
+	wg         *sync.WaitGroup
+	ctx        context.Context
+	cancel     context.CancelFunc
 }
 
 type AsyncClientOptions struct {
@@ -47,9 +48,18 @@ type AsyncClientOptions struct {
 	// log: 日志数据
 	// seqNo: 日志顺序号
 	// err: nil表示发送成功。非nil表示错误，并且该条日志被丢弃。
-	Callback            func(log *pb.Log, seqNo uint64, err error)
+	Callback func(log *pb.Log, seqNo uint64, err error)
+
 	DropIfPoolNotExists bool
 	QueueSize           int
+	DropWhenQueueIsFull bool
+	RateLimit           int
+	DownSampleRate      float64
+
+	// 异步客户端的额外最大重试次数，默认为 20000次
+	// 由于异步客户端调用的是同步客户端，而同步客户端本身已具备重试策略，
+	// 所以异步客户端的实际重试次数等于 ExtraMaxRetries + 重试次数(MaxRetries)
+	ExtraMaxRetries int
 }
 
 type event struct {
@@ -57,41 +67,66 @@ type event struct {
 	log   *pb.Log
 }
 
-// 新建异步发送客户端
+// NewAsyncClient 新建异步发送客户端
 func NewAsyncClient(options *AsyncClientOptions, kLogConfig *service.Config) *AsyncClient {
 	ctx, cancel := context.WithCancel(context.Background())
 
-	queueSize := 2048
-	if options.QueueSize != 0 {
-		queueSize = options.QueueSize
+	if options.ExtraMaxRetries <= 0 {
+		options.ExtraMaxRetries = 20000
+	}
+
+	if options.QueueSize <= 0 {
+		options.QueueSize = 2048
 	}
 
 	c := &AsyncClient{
-		ProjectName:            options.ProjectName,
-		LogPoolName:            options.LogPoolName,
-		KLog:                   New(kLogConfig),
-		callback:               options.Callback,
-		dropIfLogPoolNotExists: options.DropIfPoolNotExists,
-		ch:                     make(chan *event, queueSize),
-		buf:                    make([]*pb.Log, 0),
-		lastSendAt:             time.Now(),
-		wg:                     new(sync.WaitGroup),
-		ctx:                    ctx,
-		cancel:                 cancel,
+		KLog:       New(kLogConfig),
+		callback:   options.Callback,
+		ch:         make(chan *event, options.QueueSize),
+		buf:        make([]*pb.Log, 0),
+		lastSendAt: time.Now(),
+		wg:         new(sync.WaitGroup),
+		ctx:        ctx,
+		cancel:     cancel,
 	}
+
+	if options.RateLimit > 0 {
+		c.rateLimiter = internal.NewRateLimit(options.RateLimit, 10)
+	}
+	if options.DownSampleRate > 0 {
+		c.downSampler = internal.NewDownSampler(options.DownSampleRate)
+	}
+
 	go c.run()
 	return c
 }
 
-// 异步发送一条log，返回这条log的seq no.。
+// PushLog 异步发送一条log，返回这条log的seq no.。
 // seq no.用来在callback中跟踪发送情况。
 // seq no.只在进程内有效。
 func (o *AsyncClient) PushLog(log *pb.Log) uint64 {
+
+	if !o.downSampler.Ok() {
+		// 被降采样，抛弃这条日志
+		return 0
+	}
+
 	ev := &event{
 		seqNo: service.GetSeqNo(),
 		log:   log,
 	}
-	o.ch <- ev
+
+	if o.options.DropWhenQueueIsFull {
+		select {
+		case o.ch <- ev:
+			return ev.seqNo
+		default:
+			// 队列满，且不等待，抛弃这条日志
+			return 0
+		}
+	} else {
+		o.ch <- ev
+	}
 	return ev.seqNo
 }
 
@@ -113,12 +148,20 @@ func (o *AsyncClient) run() {
 		case <-o.ctx.Done():
 			return
 		case ev := <-o.ch:
-			size := proto.Size(ev.log)
-			if size > MaxLogSize {
-				// 这条log过大，需要抛弃
-				o.doCallback(ev.log, ev.seqNo, apierr.New("MaxLogSizeExceeded", fmt.Sprintf("the size of this log is %d and the MaxLogSize is %d", size, MaxLogSize), nil))
+
+			// 如果限速
+			if o.rateLimiter != nil {
+				o.rateLimiter.Wait()
+			}
+
+			// 检查
+			if err := CheckLog(ev.log); err != nil {
+				o.doCallback(ev.log, ev.seqNo, err)
 				continue
-			} else if size+o.bufSize > MaxLogGroupSize {
+			}
+
+			size := proto.Size(ev.log)
+			if size+o.bufSize > MaxLogGroupSize {
 				// 这条log与buf中的log size之和，超过限制，需要先把buf中的发送出去
 				o.send()
 			}
@@ -139,7 +182,7 @@ func (o *AsyncClient) run() {
 }
 
 func (o *AsyncClient) send() {
-	var count int
+	var retried int
 	var err error
 	defer func() {
 		for i := range o.buf {
@@ -151,65 +194,44 @@ func (o *AsyncClient) send() {
 		o.lastSendAt = time.Now()
 	}()
 
+	lg := &pb.LogGroup{Logs: o.buf}
 	for {
-		lg := &pb.LogGroup{Logs: o.buf}
-
 		// 发送请求
-		err = o.KLog.PutLogs(lg, o.ProjectName, o.LogPoolName)
+		err = o.KLog.PutLogs(lg, o.options.ProjectName, o.options.LogPoolName)
 		if err == nil {
 			// 成功
 			return
 		}
 
-		if IsError(err, MaxKeyCountExceeded) || IsError(err, MaxKeySizeExceeded) || IsError(err, MaxValueSizeExceeded) || IsError(err, PostBodyInvalid) || err.Error() == "string field contains invalid UTF-8" {
-			// 存在有问题的日志，而且不可能发出去，丢弃后重试
-			o.removeInvalidLogs()
+		o.KLog.Config.Logger.Warningf("klog.AsyncClient.Send: sleep then retry, project=%s, pool=%s, err=%s", o.options.ProjectName, o.options.LogPoolName, err.Error())
 
-			if len(o.buf) == 0 {
-				return
-			}
-			if err.Error() == "string field contains invalid UTF-8" {
-				continue
-			}
-
-		} else if IsError(err, UserNotExist) || IsError(err, ProjectOrLogPoolNotExist) {
+		if IsError(err, UserNotExist) || IsError(err, ProjectOrLogPoolNotExist) {
 			// 用户未开通kLog或日志池不存在
-			if o.dropIfLogPoolNotExists {
+			if o.options.DropIfPoolNotExists {
 				// 根据用户配置，丢弃但标记成功
 				return
 			}
 		}
 
-		o.KLog.Config.Logger.Errorf("klog.AsyncClient.Send: sleep then retry, project=%s, pool=%s, err=%s", o.ProjectName, o.LogPoolName, err.Error())
+		retried += o.KLog.Config.MaxRetries
+		if retried >= o.KLog.Config.MaxRetries+o.options.ExtraMaxRetries && retried >= 0 {
+			break
+		}
 
 		// 其他问题都需要重试
-		count++
-		timer := service.MakeRandomTimer(count)
+		timer := service.MakeRandomTimer(retried)
 		select {
 		case <-timer.C:
+			// API首次请求本身也算1次
+			retried++
 			continue
 		case <-o.ctx.Done():
 			// 收到停止信号
-			o.KLog.Config.Logger.Infof("INFO AsyncClient.Send: cancel received, stop retry, project=%s, pool=%s", o.ProjectName, o.LogPoolName)
+			o.KLog.Config.Logger.Infof("INFO AsyncClient.Send: cancel received, stop retry, project=%s, pool=%s", o.options.ProjectName, o.options.LogPoolName)
 			return
 		}
 	}
-}
-
-func (o *AsyncClient) removeInvalidLogs() {
-	var err error
-	newBuf := make([]*pb.Log, 0)
-	newIdBuf := make([]uint64, 0)
-	for i, log := range o.buf {
-		if err = CheckLog(log); err != nil {
-			o.doCallback(log, o.idBuf[i], err)
-		} else {
-			newBuf = append(newBuf, log)
-			newIdBuf = append(newIdBuf, o.idBuf[i])
-		}
-	}
-	o.buf = newBuf
-	o.idBuf = newIdBuf
+	o.KLog.Config.Logger.Errorf("klog.AsyncClient.Send: max retries(%d times) reached, %d log drops, project=%s, pool=%s, err=%s", retried, len(lg.Logs), o.options.ProjectName, o.options.LogPoolName, err.Error())
 }
 
 func (o *AsyncClient) doCallback(log *pb.Log, seqNo uint64, err error) {
@@ -219,6 +241,11 @@ func (o *AsyncClient) doCallback(log *pb.Log, seqNo uint64, err error) {
 }
 
 func CheckLog(log *pb.Log) error {
+	size := proto.Size(log)
+	if size > MaxLogSize {
+		return apierr.New("MaxLogSizeExceeded", fmt.Sprintf("the size of this log[%d] should not be greater than is %d", size, MaxLogSize), nil)
+	}
+
 	contents := log.GetContents()
 	if len(contents) > MaxKeyCount {
 		return apierr.New(MaxKeyCountExceeded, fmt.Sprintf("the amount[%d] of keys in one log should not be greater than %d", len(contents), MaxKeyCount), nil)

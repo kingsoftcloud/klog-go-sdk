@@ -60,16 +60,12 @@ func (v2 *signer) sign() error {
 
 	v2.build()
 
-	if v2.Service.Config.Debug {
-		v2.logSigningInfo()
+	if v2.Service.Config.LogLevel == service.LevelDebug {
+		v2.Service.Config.Logger.Debugf("---[ STRING TO SIGN ]--------------------------------\n%s\n-----------------------------------------------------\n",
+			v2.stringToSign)
 	}
 
 	return nil
-}
-
-func (v2 *signer) logSigningInfo() {
-	v2.Service.Config.Logger.Infof("---[ STRING TO SIGN ]--------------------------------\n%s\n-----------------------------------------------------\n",
-		v2.stringToSign)
 }
 
 func (v2 *signer) build() {

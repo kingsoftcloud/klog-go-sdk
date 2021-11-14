@@ -15,16 +15,10 @@ type Klog struct {
 	*service.Service
 }
 
-// Used for custom service initialization logic
-var initService func(*service.Service)
-
-// Used for custom request initialization logic
-var initRequest func(*service.Request)
-
 func New(config *service.Config) *Klog {
 	s := &service.Service{
-		Config:     service.DefaultConfig.Merge(config),
-		APIVersion: "0.2",
+		Config:     service.MakeConfig(config),
+		APIVersion: "0.3",
 	}
 
 	s.Initialize()
@@ -38,16 +32,10 @@ func New(config *service.Config) *Klog {
 // custom request initialization.
 func (k *Klog) newRequest(op *service.Operation, inputs []byte) *service.Request {
 	req := service.NewRequest(k.Service, op, inputs)
-
-	// Run custom request initialization if present
-	if initRequest != nil {
-		initRequest(req)
-	}
-
 	return req
 }
 
-//生成请求内容
+// PutLogsRequest 生成请求内容
 func (k *Klog) PutLogsRequest(input []byte, params *url.Values) (req *service.Request) {
 	oprw.Lock()
 	defer oprw.Unlock()
@@ -60,11 +48,10 @@ func (k *Klog) PutLogsRequest(input []byte, params *url.Values) (req *service.Re
 	}
 
 	req = k.newRequest(opPutLogs, input)
-
 	return
 }
 
-// 底层API，一次上传多条log到指定日志池。是同步调用。
+// PutLogs 底层API，一次上传多条log到指定日志池。是同步调用。
 func (k *Klog) PutLogs(input *pb.LogGroup, targetProject, targetLogPool string) error {
 	params := &url.Values{}
 	params.Add("ProjectName", targetProject)

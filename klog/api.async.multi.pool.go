@@ -17,6 +17,10 @@ type AsyncMultiPoolClientOptions struct {
 	Callback            func(*pb.Log, uint64, error)
 	DropIfPoolNotExists bool
 	QueueSize           int
+	DropWhenQueueIsFull bool
+	RateLimit           int
+	DownSampleRate      float64
+	ExtraMaxRetries     int
 }
 
 func NewAsyncMultiPoolClient(options *AsyncMultiPoolClientOptions, kLogConfig *service.Config) *AsyncMultiPoolClient {
@@ -38,6 +42,10 @@ func (o *AsyncMultiPoolClient) PushLog(projectName, logPoolName string, log *pb.
 			Callback:            o.Options.Callback,
 			DropIfPoolNotExists: o.Options.DropIfPoolNotExists,
 			QueueSize:           o.Options.QueueSize,
+			DropWhenQueueIsFull: o.Options.DropWhenQueueIsFull,
+			RateLimit:           o.Options.RateLimit,
+			DownSampleRate:      o.Options.DownSampleRate,
+			ExtraMaxRetries:     o.Options.ExtraMaxRetries,
 		}, o.KLogConfig)
 		o.AsyncClients.Store(key, client)
 	} else {

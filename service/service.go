@@ -10,14 +10,13 @@ import (
 )
 
 type Service struct {
-	Config            *Config
-	Handlers          Handlers
-	APIVersion        string
-	Endpoint          string
-	JSONVersion       string
-	RetryRules        func(*Request) time.Duration
-	ShouldRetry       func(*Request) bool
-	DefaultMaxRetries uint
+	Config      *Config
+	Handlers    Handlers
+	APIVersion  string
+	Endpoint    string
+	JSONVersion string
+	RetryRules  func(*Request) time.Duration
+	ShouldRetry func(*Request) bool
 }
 
 var schemeRE = regexp.MustCompile("^([^:]+)://")
@@ -48,7 +47,6 @@ func (service *Service) Initialize() {
 		service.ShouldRetry = shouldRetry
 	}
 
-	service.DefaultMaxRetries = 3
 	service.Handlers.Validate.PushBack(ValidateEndpointHandler)
 	service.Handlers.Build.PushBack(UserAgentHandler)
 	service.Handlers.Build.PushBack(RequestIdHandler)
@@ -66,7 +64,7 @@ func (service *Service) Initialize() {
 	service.Handlers.Send.PushBack(SendHandler)
 	service.Handlers.AfterRetry.PushBack(AfterRetryHandler)
 	service.Handlers.ValidateResponse.PushBack(ValidateResponseHandler)
-	if service.Config.Debug {
+	if service.Config.LogLevel == LevelDebug {
 		service.AddDebugHandlers()
 	}
 	service.buildEndpoint()
@@ -89,19 +87,16 @@ func (service *Service) buildEndpoint() {
 func (service *Service) AddDebugHandlers() {
 	service.Handlers.Send.PushFront(func(r *Request) {
 		dumpedBody, _ := httputil.DumpRequestOut(r.HTTPRequest, false)
-
-		r.Config.Logger.Infof("---[ REQUEST POST-SIGN ]-----------------------------\nREQUEST BODY SIZE %d\n%s\n-----------------------------------------------------\n",
+		r.Config.Logger.Debugf("---[ REQUEST POST-SIGN ]-----------------------------\nREQUEST BODY SIZE %d\n%s\n-----------------------------------------------------\n",
 			len(string(dumpedBody)), string(dumpedBody))
 	})
 	service.Handlers.Send.PushBack(func(r *Request) {
 		if r.HTTPResponse != nil {
 			dumpedBody, _ := httputil.DumpResponse(r.HTTPResponse, false)
-
-			r.Config.Logger.Infof("---[ RESPONSE ]--------------------------------------\n%s\n-----------------------------------------------------\n",
+			r.Config.Logger.Debugf("---[ RESPONSE ]--------------------------------------\n%s\n-----------------------------------------------------\n",
 				string(dumpedBody))
-
 		} else if r.Error != nil {
-			r.Config.Logger.Infof("---[ RESPONSE ]--------------------------------------\n%s\n-----------------------------------------------------\n",
+			r.Config.Logger.Debugf("---[ RESPONSE ]--------------------------------------\n%s\n-----------------------------------------------------\n",
 				r.Error.Error())
 		}
 	})
@@ -110,16 +105,12 @@ func (service *Service) AddDebugHandlers() {
 // MaxRetries returns the number of maximum returns the service will use to make
 // an individual API request.
 func (service *Service) MaxRetries() uint {
-	if service.Config.MaxRetries < 0 {
-		return service.DefaultMaxRetries
-	}
 	return uint(service.Config.MaxRetries)
 }
 
 // retryRules returns the delay duration before retrying this request again
 func retryRules(r *Request) time.Duration {
-	delay := time.Duration(math.Pow(2, float64(r.RetryCount))) * 30
-	return delay * time.Millisecond
+	return time.Duration(500*math.Pow(2, float64(r.RetryCount))) * time.Millisecond
 }
 
 // shouldRetry returns if the request should be retried.
