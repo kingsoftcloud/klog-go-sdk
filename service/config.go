@@ -45,7 +45,7 @@ func MakeConfig(config *Config) *Config {
 	}
 
 	if config.Logger == nil {
-		config.Logger = newKLogger(config.LogLevel, nil)
+		config.Logger = newStdLogger(config.LogLevel)
 	}
 
 	if config.MaxRetries == 0 {
