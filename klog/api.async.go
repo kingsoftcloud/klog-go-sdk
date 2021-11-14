@@ -106,7 +106,7 @@ func NewAsyncClient(options *AsyncClientOptions, kLogConfig *service.Config) *As
 // seq no.只在进程内有效。
 func (o *AsyncClient) PushLog(log *pb.Log) uint64 {
 
-	if !o.downSampler.Ok() {
+	if o.downSampler != nil && !o.downSampler.Ok() {
 		// 被降采样，抛弃这条日志
 		return 0
 	}
