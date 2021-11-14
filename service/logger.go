@@ -9,7 +9,7 @@ import (
 type Logger interface {
 	Debugf(format string, a ...interface{})
 	Infof(format string, a ...interface{})
-	Warningf(format string, a ...interface{})
+	Warnf(format string, a ...interface{})
 	Errorf(format string, a ...interface{})
 }
 
@@ -47,9 +47,9 @@ func (o *kLogger) Infof(format string, a ...interface{}) {
 	}
 }
 
-func (o *kLogger) Warningf(format string, a ...interface{}) {
+func (o *kLogger) Warnf(format string, a ...interface{}) {
 	if o.level >= LevelWarning {
-		o.logger.Warningf(format, a...)
+		o.logger.Warnf(format, a...)
 	}
 }
 
@@ -77,7 +77,7 @@ func (o *stdOutLogger) Infof(format string, a ...interface{}) {
 	o.print("INFO", format, a...)
 }
 
-func (o *stdOutLogger) Warningf(format string, a ...interface{}) {
+func (o *stdOutLogger) Warnf(format string, a ...interface{}) {
 	o.print("WARNING", format, a...)
 }
 func (o *stdOutLogger) Errorf(format string, a ...interface{}) {

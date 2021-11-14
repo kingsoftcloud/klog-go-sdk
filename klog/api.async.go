@@ -203,7 +203,7 @@ func (o *AsyncClient) send() {
 			return
 		}
 
-		o.KLog.Config.Logger.Warningf("klog.AsyncClient.Send: sleep then retry, project=%s, pool=%s, err=%s", o.options.ProjectName, o.options.LogPoolName, err.Error())
+		o.KLog.Config.Logger.Warnf("klog.AsyncClient.Send: sleep then retry, project=%s, pool=%s, err=%s", o.options.ProjectName, o.options.LogPoolName, err.Error())
 
 		if IsError(err, UserNotExist) || IsError(err, ProjectOrLogPoolNotExist) {
 			// 用户未开通kLog或日志池不存在
