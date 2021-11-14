@@ -37,25 +37,25 @@ func (o *stdOutLogger) print(levelString, format string, a ...interface{}) {
 }
 
 func (o *stdOutLogger) Debugf(format string, a ...interface{}) {
-	if o.level >= LevelDebug {
+	if o.level == LevelDebug {
 		o.print("DEBUG", format, a...)
 	}
 }
 
 func (o *stdOutLogger) Infof(format string, a ...interface{}) {
-	if o.level >= LevelInfo {
+	if o.level <= LevelInfo {
 		o.print("INFO", format, a...)
 	}
 }
 
 func (o *stdOutLogger) Warnf(format string, a ...interface{}) {
-	if o.level >= LevelWarn {
+	if o.level <= LevelWarn {
 		o.print("WARN", format, a...)
 	}
 }
 
 func (o *stdOutLogger) Errorf(format string, a ...interface{}) {
-	if o.level >= LevelError {
+	if o.level <= LevelError {
 		o.print("ERROR", format, a...)
 	}
 }
