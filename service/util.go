@@ -30,6 +30,9 @@ func RandomString() string {
 
 func MakeRandomTimer(count int) *time.Timer {
 	var sleepSec float64
+	if count <= 0 {
+		count = 1
+	}
 	if count < 32 {
 		sleepSec = math.Pow(2, float64(MakeRandomInt(count)))
 		if sleepSec > 120 {

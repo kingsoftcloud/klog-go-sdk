@@ -24,6 +24,8 @@ const (
 )
 
 type Config struct {
+	AccessKey               string
+	SecretKey               string
 	Credentials             *credentials.Credentials
 	Endpoint                string
 	DisableSSL              bool
@@ -37,7 +39,11 @@ type Config struct {
 
 func MakeConfig(config *Config) *Config {
 	if config.Credentials == nil {
-		config.Credentials = DefaultChainCredentials
+		if config.AccessKey != "" && config.SecretKey != "" {
+			config.Credentials = credentials.NewStaticCredentials(config.AccessKey, config.SecretKey, "")
+		} else {
+			config.Credentials = DefaultChainCredentials
+		}
 	}
 
 	if config.LogLevel == 0 {
@@ -46,14 +52,6 @@ func MakeConfig(config *Config) *Config {
 
 	if config.Logger == nil {
 		config.Logger = newStdLogger(config.LogLevel)
-	}
-
-	if config.MaxRetries == 0 {
-		config.MaxRetries = 3
-	}
-
-	if config.CompressMethod == "" {
-		config.CompressMethod = CompressMethodLz4
 	}
 
 	if config.HTTPClient == nil {
