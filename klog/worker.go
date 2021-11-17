@@ -27,14 +27,16 @@ type worker struct {
 	rateLimiter *internal.RateLimit
 	downSampler *internal.DownSampler
 
-	ch         chan *event
-	lastSendAt time.Time
-	idBuf      []uint64
-	buf        []*pb.Log
-	bufSize    int
-	wg         *sync.WaitGroup
-	ctx        context.Context
-	cancel     context.CancelFunc
+	ch          chan *event
+	lastSendAt  time.Time
+	idBuf       []uint64
+	buf         []*pb.Log
+	bufSize     int
+	wg          *sync.WaitGroup
+	ctx         context.Context
+	cancel      context.CancelFunc
+	flushCh     chan struct{}
+	flushOverCh chan struct{}
 }
 
 func newWorker(options *ClientOptions, s *service.Service, projectName, logPoolName string) *worker {
@@ -111,6 +113,11 @@ func (o *worker) stop() {
 	o.wg.Wait()
 }
 
+func (o *worker) flush() {
+	o.flushCh <- struct{}{}
+	<-o.flushOverCh
+}
+
 func (o *worker) run() {
 	o.wg.Add(1)
 	defer o.wg.Done()
@@ -149,6 +156,9 @@ func (o *worker) run() {
 			if time.Now().Sub(o.lastSendAt) > time.Duration(2)*time.Second && len(o.buf) > 0 {
 				o.send()
 			}
+		case <-o.flushCh:
+			o.send()
+			o.flushOverCh <- struct{}{}
 		}
 	}
 }

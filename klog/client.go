@@ -110,6 +110,15 @@ func (o *Client) Stop() {
 	})
 }
 
+// Flush 在程序结束的时候，需要调用一次该函数
+func (o *Client) Flush() {
+	o.workers.Range(func(_, itf interface{}) bool {
+		w, _ := itf.(*worker)
+		w.flush()
+		return true
+	})
+}
+
 func (o *Client) createOrLoadWorker(projectName, logPoolName string) *worker {
 	o.lock.Lock()
 	defer o.lock.Unlock()
