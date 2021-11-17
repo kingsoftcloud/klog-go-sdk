@@ -32,7 +32,7 @@ type ClientOptions struct {
 	DownSampleRate      float64
 
 	// 客户端的重试次数
-	// 0: 10000次 (默认值)
+	// 0: 5000次 (默认值)
 	// -1: 0次
 	MaxRetries int
 }
@@ -79,7 +79,7 @@ func (o *Client) Push(projectName, logPoolName string, log *pb.Log) uint64 {
 	key := fmt.Sprintf("%s__%s", projectName, logPoolName)
 
 	if itf, ok := o.workers.Load(key); !ok {
-		w = o.createOrLoadWorker(key)
+		w = o.createOrLoadWorker(projectName, logPoolName)
 	} else {
 		w, _ = itf.(*worker)
 	}
@@ -106,12 +106,13 @@ func (o *Client) Stop() {
 	})
 }
 
-func (o *Client) createOrLoadWorker(key string) *worker {
+func (o *Client) createOrLoadWorker(projectName, logPoolName string) *worker {
 	o.lock.Lock()
 	defer o.lock.Unlock()
 	var w *worker
+	key := fmt.Sprintf("%s__%s", projectName, logPoolName)
 	if itf, ok := o.workers.Load(key); !ok {
-		w = newWorker(o.options, o.service)
+		w = newWorker(o.options, o.service, projectName, logPoolName)
 		o.workers.Store(key, w)
 	} else {
 		w, _ = itf.(*worker)

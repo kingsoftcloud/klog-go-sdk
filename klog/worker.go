@@ -37,9 +37,9 @@ type worker struct {
 	cancel     context.CancelFunc
 }
 
-func newWorker(options *ClientOptions, s *service.Service) *worker {
+func newWorker(options *ClientOptions, s *service.Service, projectName, logPoolName string) *worker {
 	if options.MaxRetries == 0 {
-		options.MaxRetries = 20000
+		options.MaxRetries = 5000
 	} else if options.MaxRetries < 0 {
 		// -1时，不重试
 		options.MaxRetries = 0
@@ -52,14 +52,16 @@ func newWorker(options *ClientOptions, s *service.Service) *worker {
 	// 初始化worker
 	ctx, cancel := context.WithCancel(context.Background())
 	w := &worker{
-		service:    s,
-		options:    options,
-		ch:         make(chan *event, options.QueueSize),
-		buf:        make([]*pb.Log, 0),
-		lastSendAt: time.Now(),
-		wg:         new(sync.WaitGroup),
-		ctx:        ctx,
-		cancel:     cancel,
+		projectName: projectName,
+		logPoolName: logPoolName,
+		service:     s,
+		options:     options,
+		ch:          make(chan *event, options.QueueSize),
+		buf:         make([]*pb.Log, 0),
+		lastSendAt:  time.Now(),
+		wg:          new(sync.WaitGroup),
+		ctx:         ctx,
+		cancel:      cancel,
 	}
 
 	if options.RateLimit > 0 {
@@ -69,7 +71,7 @@ func newWorker(options *ClientOptions, s *service.Service) *worker {
 		w.downSampler = internal.NewDownSampler(options.DownSampleRate)
 	}
 
-	w.run()
+	go w.run()
 	return w
 }
 
