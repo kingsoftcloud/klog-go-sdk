@@ -28,8 +28,8 @@ type stdOutLogger struct {
 var mutex = sync.Mutex{}
 var l Logger
 
-// 获取 logger 单例
-func getStdLogger(level int) Logger {
+// GetStdLogger 获取 logger 单例
+func GetStdLogger(level int) Logger {
 	mutex.Lock()
 	defer mutex.Unlock()
 	if l == nil {

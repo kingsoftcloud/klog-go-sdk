@@ -194,12 +194,11 @@ func (o *worker) send() {
 		timer := service.MakeRandomTimer(retried)
 		select {
 		case <-timer.C:
-			// API首次请求本身也算1次
 			retried++
 			continue
 		case <-o.ctx.Done():
 			// 收到停止信号
-			o.logger().Infof("INFO worker.Send: cancel received, stop retry, project=%s, pool=%s", o.projectName, o.logPoolName)
+			o.logger().Infof("klog.worker.Send: cancel received, stop retry, project=%s, pool=%s", o.projectName, o.logPoolName)
 			return
 		}
 	}
