@@ -64,6 +64,8 @@ func newWorker(options *ClientOptions, s *service.Service, projectName, logPoolN
 		wg:          new(sync.WaitGroup),
 		ctx:         ctx,
 		cancel:      cancel,
+		flushCh:     make(chan struct{}, 0),
+		flushOverCh: make(chan struct{}, 1),
 	}
 
 	if options.RateLimit > 0 {
