@@ -1,9 +1,9 @@
 package main
 
 import (
-	"ksyun.com/cbd/klog-sdk/klog"
-	pb "ksyun.com/cbd/klog-sdk/protobuf"
-	"ksyun.com/cbd/klog-sdk/service"
+	"gitee.com/klogsdk/klog-go-sdk/klog"
+	pb "gitee.com/klogsdk/klog-go-sdk/protobuf"
+	"gitee.com/klogsdk/klog-go-sdk/service"
 	"time"
 )
 

@@ -1,7 +1,7 @@
 package credentials
 
 import (
-	"ksyun.com/cbd/klog-sdk/internal/apierr"
+	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
 	"os"
 )
 

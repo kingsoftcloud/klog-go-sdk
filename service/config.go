@@ -1,7 +1,7 @@
 package service
 
 import (
-	"ksyun.com/cbd/klog-sdk/credentials"
+	"gitee.com/klogsdk/klog-go-sdk/credentials"
 	"net"
 	"net/http"
 	"time"

@@ -2,7 +2,7 @@ package credentials
 
 import (
 	"fmt"
-	"ksyun.com/cbd/klog-sdk/internal/apierr"
+	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
 	"os"
 	"path/filepath"
 )

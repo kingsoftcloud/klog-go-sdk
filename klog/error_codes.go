@@ -1,6 +1,6 @@
 package klog
 
-import "ksyun.com/cbd/klog-sdk/internal/apierr"
+import "gitee.com/klogsdk/klog-go-sdk/internal/apierr"
 
 var (
 	InternalServerError      = "InternalServerError"

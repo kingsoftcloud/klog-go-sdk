@@ -2,10 +2,10 @@ package klog
 
 import (
 	"fmt"
-	"ksyun.com/cbd/klog-sdk/credentials"
-	v2 "ksyun.com/cbd/klog-sdk/internal/signer"
-	pb "ksyun.com/cbd/klog-sdk/protobuf"
-	"ksyun.com/cbd/klog-sdk/service"
+	"gitee.com/klogsdk/klog-go-sdk/credentials"
+	v2 "gitee.com/klogsdk/klog-go-sdk/internal/signer"
+	pb "gitee.com/klogsdk/klog-go-sdk/protobuf"
+	"gitee.com/klogsdk/klog-go-sdk/service"
 	"net/http"
 	"sync"
 )

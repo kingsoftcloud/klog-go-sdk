@@ -1,4 +1,4 @@
-module ksyun.com/cbd/klog-sdk
+module gitee.com/klogsdk/klog-go-sdk
 
 go 1.14
 
