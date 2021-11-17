@@ -67,6 +67,7 @@ func NewClient(options *ClientOptions) *Client {
 		workers: sync.Map{},
 		service: s,
 		options: options,
+		lock:    sync.Mutex{},
 	}
 }
 

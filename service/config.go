@@ -51,7 +51,7 @@ func MakeConfig(config *Config) *Config {
 	}
 
 	if config.Logger == nil {
-		config.Logger = newStdLogger(config.LogLevel)
+		config.Logger = getStdLogger(config.LogLevel)
 	}
 
 	if config.HTTPClient == nil {

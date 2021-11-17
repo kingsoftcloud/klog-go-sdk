@@ -3,6 +3,7 @@ package service
 import (
 	"fmt"
 	"os"
+	"sync"
 	"time"
 )
 
@@ -24,8 +25,17 @@ type stdOutLogger struct {
 	level int
 }
 
-func newStdLogger(level int) Logger {
-	return &stdOutLogger{level: level}
+var mutex = sync.Mutex{}
+var l Logger
+
+// 获取 logger 单例
+func getStdLogger(level int) Logger {
+	mutex.Lock()
+	defer mutex.Unlock()
+	if l == nil {
+		l = &stdOutLogger{level: level}
+	}
+	return l
 }
 
 var loc, _ = time.LoadLocation("Asia/Shanghai")
