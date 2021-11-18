@@ -44,7 +44,7 @@ func RequestIdHandler(r *Request) {
 func CommonHeaderHandler(r *Request) {
 	r.HTTPRequest.Header.Set("Content-Type", "application/x-protobuf")
 	r.HTTPRequest.Header.Set("klog-Host", r.Endpoint)
-	r.HTTPRequest.Header.Set("x-klog-api-version", "0.1.0")
+	r.HTTPRequest.Header.Set("x-klog-api-version", SDKVersion)
 	r.HTTPRequest.Header.Set("x-klog-signature-method", "hmac-sha1")
 }
 

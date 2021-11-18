@@ -12,7 +12,6 @@ import (
 type Service struct {
 	Config      *Config
 	Handlers    Handlers
-	APIVersion  string
 	Endpoint    string
 	JSONVersion string
 	RetryRules  func(*Request) time.Duration
