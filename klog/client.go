@@ -61,7 +61,6 @@ func NewClient(options *ClientOptions) *Client {
 			DisableComputeChecksums: true,
 			CompressMethod:          service.CompressMethodLz4,
 		}),
-		APIVersion: ApiVersion,
 	}
 	s.Initialize()
 	s.Handlers.Sign.PushBack(v2.Sign)

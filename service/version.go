@@ -1,5 +1,6 @@
 package service
 
-const SDKName = "ksyun.com/cbd/klog-go-sdk"
-
-const SDKVersion = "0.0.2"
+const (
+	SDKName    = "gitee.com/klogsdk/klog-go-sdk"
+	SDKVersion = "0.2.0-go"
+)

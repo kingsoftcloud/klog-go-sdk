@@ -1,7 +1,6 @@
 package klog
 
 const (
-	ApiVersion         = "0.3"
 	MaxKeyCount        = 1000    // amount
 	MaxKeySize         = 1 << 20 // byte
 	MaxValueSize       = 1 << 20 // byte
