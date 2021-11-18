@@ -64,7 +64,7 @@ func newWorker(options *ClientOptions, s *service.Service, projectName, logPoolN
 		wg:          new(sync.WaitGroup),
 		ctx:         ctx,
 		cancel:      cancel,
-		flushCh:     make(chan struct{}, 0),
+		flushCh:     make(chan struct{}, 1),
 		flushOverCh: make(chan struct{}, 1),
 	}
 
@@ -166,8 +166,15 @@ func (o *worker) run() {
 				o.send()
 			}
 		case <-o.flushCh:
-			o.send()
-			o.flushOverCh <- struct{}{}
+			if len(o.ch) > 0 {
+				time.Sleep(time.Duration(2) * time.Millisecond)
+				o.flushCh <- struct{}{}
+			} else {
+				if len(o.buf) > 0 {
+					o.send()
+				}
+				o.flushOverCh <- struct{}{}
+			}
 		}
 	}
 }
