@@ -64,9 +64,9 @@ func (service *Service) Initialize() {
 	service.Handlers.Send.PushBack(SendHandler)
 	service.Handlers.AfterRetry.PushBack(AfterRetryHandler)
 	service.Handlers.ValidateResponse.PushBack(ValidateResponseHandler)
-	if service.Config.LogLevel == LevelDebug {
-		service.AddDebugHandlers()
-	}
+	//if service.Config.LogLevel == LevelDebug {
+	//	service.AddDebugHandlers()
+	//}
 	service.buildEndpoint()
 }
 

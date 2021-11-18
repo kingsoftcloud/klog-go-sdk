@@ -22,20 +22,24 @@ func main() {
 
 	pbLog := &pb.Log{Time: time.Now().UnixMilli()}
 	pbLog.Contents = append(pbLog.Contents, &pb.Log_Content{
-		Key:   "key1",
-		Value: "hahaha4",
+		Key:   "field1",
+		Value: "value1",
 	})
 	pbLog.Contents = append(pbLog.Contents, &pb.Log_Content{
-		Key:   "key2",
-		Value: "hahaha5",
+		Key:   "field2",
+		Value: "value3",
 	})
 	pbLog.Contents = append(pbLog.Contents, &pb.Log_Content{
-		Key:   "key3",
-		Value: "hahaha6",
+		Key:   "field3",
+		Value: "value3",
 	})
 	client.Push(projectName, logPoolName, pbLog)
-	time.Sleep(time.Duration(10) * time.Second)
+	//time.Sleep(time.Duration(10) * time.Second)
 
-	// 在程序结束的时候，需要调用一次client.Flush()
-	// client.Flush()
+	client.Flush()
+
+	client.PushString(projectName, logPoolName, "hahaha5", time.Now().UnixMilli())
+	client.PushString(projectName, logPoolName, "hahaha6", time.Now().UnixMilli())
+	client.PushString(projectName, logPoolName, "hahaha7", time.Now().UnixMilli())
+	client.Flush()
 }

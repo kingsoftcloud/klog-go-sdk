@@ -64,7 +64,7 @@ func newWorker(options *ClientOptions, s *service.Service, projectName, logPoolN
 		wg:          new(sync.WaitGroup),
 		ctx:         ctx,
 		cancel:      cancel,
-		flushCh:     make(chan struct{}, 0),
+		flushCh:     make(chan struct{}, 1),
 		flushOverCh: make(chan struct{}, 1),
 	}
 
@@ -87,6 +87,7 @@ func (o *worker) push(log *pb.Log) uint64 {
 
 	if o.downSampler != nil && !o.downSampler.Ok() {
 		// 被降采样，抛弃这条日志
+		o.logger().Debugf("klog.worker.push: down sampled, drop 1 log, project=%s, pool=%s", o.projectName, o.logPoolName)
 		return 0
 	}
 
@@ -101,6 +102,7 @@ func (o *worker) push(log *pb.Log) uint64 {
 			return ev.seqNo
 		default:
 			// 队列满，且不等待，抛弃这条日志
+			o.logger().Debugf("klog.worker.push: queue if full, drop 1 log, project=%s, pool=%s", o.projectName, o.logPoolName)
 			return 0
 		}
 	} else {
@@ -122,7 +124,12 @@ func (o *worker) flush() {
 
 func (o *worker) run() {
 	o.wg.Add(1)
-	defer o.wg.Done()
+	defer func() {
+		o.logger().Infof("klog.worker.run: worker stopped, project=%s, pool=%s", o.projectName, o.logPoolName)
+		o.wg.Done()
+	}()
+	o.logger().Infof("klog.worker.run: worker started, project=%s, pool=%s", o.projectName, o.logPoolName)
+
 	ticker := time.NewTicker(time.Duration(200) * time.Millisecond)
 	for {
 		select {
@@ -159,8 +166,15 @@ func (o *worker) run() {
 				o.send()
 			}
 		case <-o.flushCh:
-			o.send()
-			o.flushOverCh <- struct{}{}
+			if len(o.ch) > 0 {
+				time.Sleep(time.Duration(2) * time.Millisecond)
+				o.flushCh <- struct{}{}
+			} else {
+				if len(o.buf) > 0 {
+					o.send()
+				}
+				o.flushOverCh <- struct{}{}
+			}
 		}
 	}
 }
@@ -181,19 +195,19 @@ func (o *worker) send() {
 	lg := &pb.LogGroup{Logs: o.buf}
 	for {
 		// 发送请求
-		o.logger().Debugf("klog.worker.Send: sending %d logs.", len(lg.Logs))
+		o.logger().Debugf("klog.worker.Send: sending %d logs, project=%s, pool=%s", len(lg.Logs), o.projectName, o.logPoolName)
+
 		err = o.putLogs(lg, o.projectName, o.logPoolName)
 		if err == nil {
 			// 成功
 			return
 		}
 
-		o.logger().Warnf("klog.worker.Send: sleep then retry, project=%s, pool=%s, err=%s", o.projectName, o.logPoolName, err.Error())
-
 		if IsError(err, UserNotExist) || IsError(err, ProjectOrLogPoolNotExist) {
 			// 用户未开通kLog或日志池不存在
 			if o.options.DropIfPoolNotExists {
 				// 根据用户配置，丢弃但标记成功
+				o.logger().Debugf("klog.worker.send: logPool not exists, dropped, project=%s, pool=%s", o.projectName, o.logPoolName)
 				return
 			}
 		}
@@ -201,6 +215,7 @@ func (o *worker) send() {
 		if retried >= o.options.MaxRetries {
 			break
 		}
+		o.logger().Warnf("klog.worker.Send: sleep then retry, project=%s, pool=%s, err=%s", o.projectName, o.logPoolName, err.Error())
 
 		// 其他问题都需要重试
 		timer := service.MakeRandomTimer(retried)
