@@ -38,10 +38,10 @@ func GetStdLogger(level int) Logger {
 	return l
 }
 
-var loc, _ = time.LoadLocation("Asia/Shanghai")
+var location = time.FixedZone("beijing", 3600*8)
 
 func (o *stdOutLogger) print(levelString, format string, a ...interface{}) {
-	timeString := time.Now().In(loc).Format("2006-01-02T15:04:05.000+0800")
+	timeString := time.Now().In(location).Format("2006-01-02T15:04:05.000+0800")
 	extendedFormat := fmt.Sprintf("%s %s %s\n", timeString, levelString, format)
 	_, _ = fmt.Fprintf(os.Stdout, extendedFormat, a...)
 }
