@@ -1,7 +1,7 @@
 package klog
 
 const (
-	MaxKeyCount        = 1000    // amount
+	MaxKeyCount        = 900     // amount
 	MaxKeySize         = 1 << 20 // byte
 	MaxValueSize       = 1 << 20 // byte
 	MaxBulkSize        = 4 << 10 // amount
