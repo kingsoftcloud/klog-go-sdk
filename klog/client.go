@@ -45,10 +45,6 @@ type Client struct {
 }
 
 func NewClient(options *ClientOptions) *Client {
-	if options.Logger == nil {
-		options.Logger = service.GetStdLogger(options.LogLevel)
-	}
-
 	s := &service.Service{
 		Config: service.MakeConfig(&service.Config{
 			AccessKey:               options.AccessKey,
