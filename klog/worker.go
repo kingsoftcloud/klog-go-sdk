@@ -207,7 +207,7 @@ func (o *worker) send() {
 			// 用户未开通kLog或日志池不存在
 			if o.options.DropIfPoolNotExists {
 				// 根据用户配置，丢弃但标记成功
-				o.logger().Debugf("klog.worker.send: logPool not exists, dropped, project=%s, pool=%s", o.projectName, o.logPoolName)
+				o.logger().Infof("klog.worker.send: logPool not exists, dropped, project=%s, pool=%s", o.projectName, o.logPoolName)
 				return
 			}
 		}
