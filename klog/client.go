@@ -23,7 +23,7 @@ type ClientOptions struct {
 	// log: 日志数据
 	// seqNo: 日志顺序号
 	// err: nil表示发送成功。非nil表示错误，并且该条日志被丢弃。
-	Callback func(log *pb.Log, seqNo uint64, err error)
+	Callback func(log *pb.Log, seqNo uint64, projectName string, logPoolName string, err error)
 
 	DropIfPoolNotExists bool
 	QueueSize           int

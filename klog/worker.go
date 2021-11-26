@@ -144,7 +144,7 @@ func (o *worker) run() {
 
 			// 检查这条日志
 			if err := o.checkLog(ev.log); err != nil {
-				o.doCallback(ev.log, ev.seqNo, err)
+				o.doCallback(ev.log, ev.seqNo, o.projectName, o.logPoolName, err)
 				continue
 			}
 
@@ -184,7 +184,7 @@ func (o *worker) send() {
 	var err error
 	defer func() {
 		for i := range o.buf {
-			o.doCallback(o.buf[i], o.idBuf[i], err)
+			o.doCallback(o.buf[i], o.idBuf[i], o.projectName, o.logPoolName, err)
 		}
 		o.bufSize = 0
 		o.buf = o.buf[:0]
@@ -232,9 +232,9 @@ func (o *worker) send() {
 	o.logger().Errorf("klog.worker.Send: max retries(%d times) reached, %d log drops, project=%s, pool=%s, err=%s", retried, len(lg.Logs), o.projectName, o.logPoolName, err.Error())
 }
 
-func (o *worker) doCallback(log *pb.Log, seqNo uint64, err error) {
+func (o *worker) doCallback(log *pb.Log, seqNo uint64, projectName string, logPoolName string, err error) {
 	if o.options.Callback != nil {
-		o.options.Callback(log, seqNo, err)
+		o.options.Callback(log, seqNo, projectName, logPoolName, err)
 	}
 }
 
