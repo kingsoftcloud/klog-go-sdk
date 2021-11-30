@@ -127,3 +127,12 @@ func (o *Client) createOrLoadWorker(projectName, logPoolName string) *worker {
 	}
 	return w
 }
+
+func (o *Client) GetStatus() map[string]*Status {
+	result := make(map[string]*Status, 0)
+	o.workers.Range(func(key interface{}, itf interface{}) bool {
+		result[key.(string)] = itf.(*worker).getStatus()
+		return true
+	})
+	return result
+}

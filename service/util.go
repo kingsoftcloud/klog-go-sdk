@@ -9,6 +9,8 @@ import (
 	"time"
 )
 
+var BeijingZone = time.FixedZone("beijing", 3600*8)
+
 type UUID string
 
 func (id UUID) Short() string {

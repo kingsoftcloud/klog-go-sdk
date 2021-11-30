@@ -37,6 +37,7 @@ type worker struct {
 	cancel      context.CancelFunc
 	flushCh     chan struct{}
 	flushOverCh chan struct{}
+	status      *Status
 }
 
 func newWorker(options *ClientOptions, s *service.Service, projectName, logPoolName string) *worker {
@@ -66,6 +67,7 @@ func newWorker(options *ClientOptions, s *service.Service, projectName, logPoolN
 		cancel:      cancel,
 		flushCh:     make(chan struct{}, 1),
 		flushOverCh: make(chan struct{}, 1),
+		status:      new(Status),
 	}
 
 	if options.RateLimit > 0 {
@@ -130,6 +132,8 @@ func (o *worker) run() {
 	}()
 	o.logger().Infof("klog.worker.run: worker started, project=%s, pool=%s", o.projectName, o.logPoolName)
 
+	o.status.StartedAt = time.Now().In(service.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
+
 	ticker := time.NewTicker(time.Duration(200) * time.Millisecond)
 	for {
 		select {
@@ -183,6 +187,12 @@ func (o *worker) send() {
 	var retried int
 	var err error
 	defer func() {
+		o.status.TotalSize += o.status.LastSize
+		o.status.TotalLogs += o.status.LastLogs
+		o.status.TotalBatches++
+		o.status.CurError = ""
+		o.status.CurRetried = 0
+
 		for i := range o.buf {
 			o.doCallback(o.buf[i], o.idBuf[i], o.projectName, o.logPoolName, err)
 		}
@@ -192,16 +202,30 @@ func (o *worker) send() {
 		o.lastSendAt = time.Now()
 	}()
 
+	o.status.LastSize = int64(o.bufSize)
+	o.status.LastLogs = int64(len(o.buf))
+
 	lg := &pb.LogGroup{Logs: o.buf}
 	for {
+		if retried > 0 {
+			o.status.LastRetried = int64(retried)
+			o.status.LastRetriedAt = time.Now().In(service.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
+		}
+		o.status.CurRetried = int64(retried)
+
 		// 发送请求
 		o.logger().Debugf("klog.worker.Send: sending %d logs, project=%s, pool=%s", len(lg.Logs), o.projectName, o.logPoolName)
 
 		err = o.putLogs(lg, o.projectName, o.logPoolName)
 		if err == nil {
 			// 成功
+			o.status.LastSucceededAt = time.Now().In(service.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
 			return
 		}
+
+		o.status.CurError = err.Error()
+		o.status.LastError = o.status.CurError
+		o.status.LastErrorAt = time.Now().In(service.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
 
 		if IsError(err, UserNotExist) || IsError(err, ProjectOrLogPoolNotExist) {
 			// 用户未开通kLog或日志池不存在
@@ -222,6 +246,7 @@ func (o *worker) send() {
 		select {
 		case <-timer.C:
 			retried++
+			o.status.TotalRetried++
 			continue
 		case <-o.ctx.Done():
 			// 收到停止信号
@@ -289,4 +314,9 @@ func (o *worker) checkLog(log *pb.Log) error {
 		}
 	}
 	return nil
+}
+
+func (o *worker) getStatus() *Status {
+	o.status.CurQueueLen = int64(len(o.ch))
+	return o.status
 }
