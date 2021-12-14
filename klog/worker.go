@@ -120,8 +120,14 @@ func (o *worker) stop() {
 }
 
 func (o *worker) flush() {
-	o.flushCh <- struct{}{}
-	<-o.flushOverCh
+	for i := 0; i < 1000; i++ {
+		if len(o.ch) == 0 {
+			o.flushCh <- struct{}{}
+			<-o.flushOverCh
+			break
+		}
+		time.Sleep(time.Duration(1) * time.Millisecond)
+	}
 }
 
 func (o *worker) run() {
@@ -170,15 +176,10 @@ func (o *worker) run() {
 				o.send()
 			}
 		case <-o.flushCh:
-			if len(o.ch) > 0 {
-				time.Sleep(time.Duration(2) * time.Millisecond)
-				o.flushCh <- struct{}{}
-			} else {
-				if len(o.buf) > 0 {
-					o.send()
-				}
-				o.flushOverCh <- struct{}{}
+			if len(o.buf) > 0 {
+				o.send()
 			}
+			o.flushOverCh <- struct{}{}
 		}
 	}
 }
