@@ -27,6 +27,7 @@ type Request struct {
 	RetryCount   uint
 	Retryable    SettableBool
 	RetryDelay   time.Duration
+	MilliSec     float64
 
 	data  []byte
 	built bool

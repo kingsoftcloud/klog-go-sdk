@@ -37,7 +37,7 @@ type worker struct {
 	cancel      context.CancelFunc
 	flushCh     chan struct{}
 	flushOverCh chan struct{}
-	status      *Status
+	stat        *Stat
 }
 
 func newWorker(options *ClientOptions, s *service.Service, projectName, logPoolName string) *worker {
@@ -67,7 +67,7 @@ func newWorker(options *ClientOptions, s *service.Service, projectName, logPoolN
 		cancel:      cancel,
 		flushCh:     make(chan struct{}, 1),
 		flushOverCh: make(chan struct{}, 1),
-		status:      new(Status),
+		stat:        new(Stat),
 	}
 
 	if options.RateLimit > 0 {
@@ -138,7 +138,7 @@ func (o *worker) run() {
 	}()
 	o.logger().Infof("klog.worker.run: worker started, project=%s, pool=%s", o.projectName, o.logPoolName)
 
-	o.status.StartedAt = time.Now().In(service.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
+	o.stat.StartedAt = time.Now().In(service.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
 
 	ticker := time.NewTicker(time.Duration(200) * time.Millisecond)
 	for {
@@ -152,13 +152,16 @@ func (o *worker) run() {
 				o.rateLimiter.Wait()
 			}
 
+			size := proto.Size(ev.log)
+
 			// 检查这条日志
-			if err := o.checkLog(ev.log); err != nil {
-				o.doCallback(ev.log, ev.seqNo, o.projectName, o.logPoolName, err)
+			if err := o.checkLog(ev.log, size); err != nil {
+				o.doCallback(ev.log, ev.seqNo, o.projectName, o.logPoolName, 0, err)
+				o.stat.CanceledBytes += int64(size)
+				o.stat.CanceledLogs++
 				continue
 			}
 
-			size := proto.Size(ev.log)
 			if size+o.bufSize > MaxLogGroupSize {
 				// 这条log与buf中的log size之和，超过限制，需要先把buf中的发送出去
 				o.send()
@@ -188,14 +191,12 @@ func (o *worker) send() {
 	var retried int
 	var err error
 	defer func() {
-		o.status.TotalSize += o.status.LastSize
-		o.status.TotalLogs += o.status.LastLogs
-		o.status.TotalBatches++
-		o.status.CurError = ""
-		o.status.CurRetried = 0
+		o.stat.Batches++
+		o.stat.CurError = ""
+		o.stat.CurRetried = 0
 
 		for i := range o.buf {
-			o.doCallback(o.buf[i], o.idBuf[i], o.projectName, o.logPoolName, err)
+			o.doCallback(o.buf[i], o.idBuf[i], o.projectName, o.logPoolName, retried, err)
 		}
 		o.bufSize = 0
 		o.buf = o.buf[:0]
@@ -203,16 +204,19 @@ func (o *worker) send() {
 		o.lastSendAt = time.Now()
 	}()
 
-	o.status.LastSize = int64(o.bufSize)
-	o.status.LastLogs = int64(len(o.buf))
+	size := int64(o.bufSize)
+	count := int64(len(o.buf))
+
+	o.stat.LastBytes = size
+	o.stat.LastLogs = count
 
 	lg := &pb.LogGroup{Logs: o.buf}
 	for {
 		if retried > 0 {
-			o.status.LastRetried = int64(retried)
-			o.status.LastRetriedAt = time.Now().In(service.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
+			o.stat.LastRetried = int64(retried)
+			o.stat.LastRetriedAt = time.Now().In(service.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
 		}
-		o.status.CurRetried = int64(retried)
+		o.stat.CurRetried = int64(retried)
 
 		// 发送请求
 		o.logger().Debugf("klog.worker.Send: sending %d logs, project=%s, pool=%s", len(lg.Logs), o.projectName, o.logPoolName)
@@ -220,24 +224,29 @@ func (o *worker) send() {
 		err = o.putLogs(lg, o.projectName, o.logPoolName)
 		if err == nil {
 			// 成功
-			o.status.LastSucceededAt = time.Now().In(service.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
+			o.stat.LastSucceededAt = time.Now().In(service.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
+			o.stat.SentBytes += size
+			o.stat.SentLogs += count
 			return
 		}
 
-		o.status.CurError = err.Error()
-		o.status.LastError = o.status.CurError
-		o.status.LastErrorAt = time.Now().In(service.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
+		o.stat.CurError = err.Error()
+		o.stat.LastError = o.stat.CurError
 
 		if IsError(err, UserNotExist) || IsError(err, ProjectOrLogPoolNotExist) {
 			// 用户未开通kLog或日志池不存在
 			if o.options.DropIfPoolNotExists {
 				// 根据用户配置，丢弃但标记成功
+				o.stat.CanceledBytes += size
+				o.stat.CanceledLogs += count
 				o.logger().Infof("klog.worker.send: logPool not exists, dropped, project=%s, pool=%s", o.projectName, o.logPoolName)
 				return
 			}
 		}
 
 		if retried >= o.options.MaxRetries {
+			o.stat.FailedBytes += size
+			o.stat.FailedLogs += count
 			break
 		}
 		o.logger().Warnf("klog.worker.Send: sleep then retry, project=%s, pool=%s, err=%s", o.projectName, o.logPoolName, err.Error())
@@ -247,7 +256,7 @@ func (o *worker) send() {
 		select {
 		case <-timer.C:
 			retried++
-			o.status.TotalRetried++
+			o.stat.Retried++
 			continue
 		case <-o.ctx.Done():
 			// 收到停止信号
@@ -258,9 +267,9 @@ func (o *worker) send() {
 	o.logger().Errorf("klog.worker.Send: max retries(%d times) reached, %d log drops, project=%s, pool=%s, err=%s", retried, len(lg.Logs), o.projectName, o.logPoolName, err.Error())
 }
 
-func (o *worker) doCallback(log *pb.Log, seqNo uint64, projectName string, logPoolName string, err error) {
+func (o *worker) doCallback(log *pb.Log, seqNo uint64, projectName string, logPoolName string, retried int, err error) {
 	if o.options.Callback != nil {
-		o.options.Callback(log, seqNo, projectName, logPoolName, err)
+		o.options.Callback(log, seqNo, projectName, logPoolName, retried, err)
 	}
 }
 
@@ -283,14 +292,22 @@ func (o *worker) putLogs(input *pb.LogGroup, targetProject, targetLogPool string
 	}
 
 	req := service.NewRequest(o.service, operation, data)
+
 	err = req.Send()
+
+	o.stat.Req++
+	o.stat.LastReqMilliSec = req.MilliSec
+	o.stat.ReqSec += o.stat.LastReqMilliSec / 1000
+	if err != nil {
+		o.stat.ErrorReq++
+		o.stat.ErrorReqSec += o.stat.LastReqMilliSec / 1000
+	}
 	return err
 }
 
-func (o *worker) checkLog(log *pb.Log) error {
-	size := proto.Size(log)
+func (o *worker) checkLog(log *pb.Log, size int) error {
 	if size > MaxLogSize {
-		return apierr.New("MaxLogSizeExceeded", fmt.Sprintf("the size of this log[%d] should not be greater than is %d", size, MaxLogSize), nil)
+		return apierr.New(MaxLogSizeExceeded, fmt.Sprintf("the size of this log[%d] should not be greater than is %d", size, MaxLogSize), nil)
 	}
 
 	contents := log.GetContents()
@@ -317,7 +334,7 @@ func (o *worker) checkLog(log *pb.Log) error {
 	return nil
 }
 
-func (o *worker) getStatus() *Status {
-	o.status.CurQueueLen = int64(len(o.ch))
-	return o.status
+func (o *worker) getStat() *Stat {
+	o.stat.CurQueueLen = int64(len(o.ch))
+	return o.stat
 }

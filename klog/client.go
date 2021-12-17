@@ -22,8 +22,9 @@ type ClientOptions struct {
 	// Callback: 每条日志在发送成功或丢弃时调用。
 	// log: 日志数据
 	// seqNo: 日志顺序号
+	// retried: 这条日志重试了几次
 	// err: nil表示发送成功。非nil表示错误，并且该条日志被丢弃。
-	Callback func(log *pb.Log, seqNo uint64, projectName string, logPoolName string, err error)
+	Callback func(log *pb.Log, seqNo uint64, projectName string, logPoolName string, retried int, err error)
 
 	DropIfPoolNotExists bool
 	QueueSize           int
@@ -128,10 +129,10 @@ func (o *Client) createOrLoadWorker(projectName, logPoolName string) *worker {
 	return w
 }
 
-func (o *Client) GetStatus() map[string]*Status {
-	result := make(map[string]*Status, 0)
+func (o *Client) GetStats() map[string]*Stat {
+	result := make(map[string]*Stat, 0)
 	o.workers.Range(func(key interface{}, itf interface{}) bool {
-		result[key.(string)] = itf.(*worker).getStatus()
+		result[key.(string)] = itf.(*worker).getStat()
 		return true
 	})
 	return result

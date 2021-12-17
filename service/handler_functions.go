@@ -139,7 +139,11 @@ func SendHandler(r *Request) {
 	if r.HTTPRequest.ContentLength <= 0 {
 		r.HTTPRequest.Body = http.NoBody
 	}
+
+	t1 := time.Now().UnixMicro()
 	r.HTTPResponse, err = r.Service.Config.HTTPClient.Do(r.HTTPRequest)
+	r.MilliSec = float64(time.Now().UnixMicro()-t1) / 1000
+
 	if err != nil {
 		// Capture the case where url.Error is returned for error processing
 		// response. e.g. 301 without location header comes back as string
