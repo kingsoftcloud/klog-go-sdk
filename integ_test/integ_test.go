@@ -16,12 +16,12 @@ func init() {
 
 func TestMain(m *testing.M) {
 	server.start()
-	server.clearStat()
 	m.Run()
 	server.stop()
 }
 
 func Test_MockServer(t *testing.T) {
+	server.clearStat()
 	_, _ = server.doRequest("/PutLogs?ProjectName=test&LogPoolName=test")
 	a := assert.New(t)
 	stat := server.getPoolStat("test", "test")
@@ -31,6 +31,7 @@ func Test_MockServer(t *testing.T) {
 }
 
 func Test_Send(t *testing.T) {
+	server.clearStat()
 	a := assert.New(t)
 	p := "p"
 	l := "l"
@@ -60,6 +61,7 @@ func Test_Send(t *testing.T) {
 }
 
 func Test_BatchSend(t *testing.T) {
+	server.clearStat()
 	a := assert.New(t)
 	p := "p"
 	l := "l"
@@ -80,6 +82,7 @@ func Test_BatchSend(t *testing.T) {
 }
 
 func Test_InternalServerErrorAndMaxRetries(t *testing.T) {
+	server.clearStat()
 	a := assert.New(t)
 	p := "p"
 	l := "l"
@@ -104,6 +107,7 @@ func Test_InternalServerErrorAndMaxRetries(t *testing.T) {
 }
 
 func Test_InternalServerErrorAndRecover(t *testing.T) {
+	server.clearStat()
 	a := assert.New(t)
 	p := "p"
 	l := "l"
@@ -160,6 +164,7 @@ func Test_InternalServerErrorAndRecover(t *testing.T) {
 }
 
 func Test_PoolNotExists(t *testing.T) {
+	server.clearStat()
 	a := assert.New(t)
 	p := "p"
 	l := "l"
@@ -187,6 +192,7 @@ func Test_PoolNotExists(t *testing.T) {
 }
 
 func Test_DropWhenQueueIsFull(t *testing.T) {
+	server.clearStat()
 	a := assert.New(t)
 	p := "p"
 	l := "l"
@@ -215,6 +221,7 @@ func Test_DropWhenQueueIsFull(t *testing.T) {
 }
 
 func Test_DownSample(t *testing.T) {
+	server.clearStat()
 	a := assert.New(t)
 	p := "p"
 	l := "l"
