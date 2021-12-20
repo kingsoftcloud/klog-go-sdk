@@ -7,6 +7,7 @@ type Stat struct {
 	CurError        string
 	CurQueueLen     int64
 	CurRetried      int64
+	DroppedLogs     int64
 	ErrorReq        int64
 	ErrorReqSec     float64
 	FailedBytes     int64

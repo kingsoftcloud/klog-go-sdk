@@ -89,6 +89,7 @@ func (o *worker) push(log *pb.Log) uint64 {
 
 	if o.downSampler != nil && !o.downSampler.Ok() {
 		// 被降采样，抛弃这条日志
+		o.stat.DroppedLogs++
 		o.logger().Debugf("klog.worker.push: down sampled, drop 1 log, project=%s, pool=%s", o.projectName, o.logPoolName)
 		return 0
 	}
@@ -104,6 +105,7 @@ func (o *worker) push(log *pb.Log) uint64 {
 			return ev.seqNo
 		default:
 			// 队列满，且不等待，抛弃这条日志
+			o.stat.DroppedLogs++
 			o.logger().Debugf("klog.worker.push: queue if full, drop 1 log, project=%s, pool=%s", o.projectName, o.logPoolName)
 			return 0
 		}
