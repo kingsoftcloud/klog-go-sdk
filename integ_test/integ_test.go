@@ -1,6 +1,7 @@
 package integ
 
 import (
+	"fmt"
 	"gitee.com/klogsdk/klog-go-sdk/klog"
 	"gitee.com/klogsdk/klog-go-sdk/service"
 	"github.com/stretchr/testify/assert"
@@ -244,4 +245,40 @@ func Test_DownSample(t *testing.T) {
 	clientStat := client.GetStats()["p__l"]
 	a.Equal(n-serverStat.Logs, int(clientStat.DroppedLogs))
 	a.Equal(serverStat.Logs, int(clientStat.SentLogs))
+}
+
+func Test_MultiPool(t *testing.T) {
+	server.clearStat()
+	a := assert.New(t)
+	p := "p"
+	l := "l"
+	poolCount := 3 // 分散到多少个日志池
+	logsPerPool := 12000
+	client := klog.NewClient(&klog.ClientOptions{AccessKey: "ak", SecretKey: "sk", Endpoint: endpoint})
+	for i := 0; i < logsPerPool; i++ {
+		for j := 0; j < poolCount; j++ {
+			client.PushString(
+				fmt.Sprintf("%s%d", p, j),
+				fmt.Sprintf("%s%d", l, j),
+				"message",
+				time.Now().UnixMilli())
+		}
+	}
+
+	client.Flush()
+	for i := 0; i < poolCount; i++ {
+		project := fmt.Sprintf("%s%d", p, i)
+		pool := fmt.Sprintf("%s%d", l, i)
+		serverStat := server.getPoolStat(project, pool)
+		a.Equal(3, serverStat.Requests)
+		a.Equal(3, serverStat.C200)
+		a.Equal(0, serverStat.C400)
+		a.Equal(0, serverStat.C500)
+		a.Equal(logsPerPool, serverStat.Logs)
+		a.Equal(logsPerPool, serverStat.Contents)
+
+		// test client stat
+		clientStat := client.GetStats()[fmt.Sprintf("%s__%s", project, pool)]
+		a.Equal(serverStat.Logs, int(clientStat.SentLogs))
+	}
 }
