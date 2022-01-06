@@ -28,6 +28,7 @@ type Config struct {
 	SecretKey               string
 	Credentials             *credentials.Credentials
 	Endpoint                string
+	AppName                 string
 	DisableSSL              bool
 	HTTPClient              *http.Client
 	Logger                  Logger

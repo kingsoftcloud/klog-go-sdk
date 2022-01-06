@@ -1,6 +1,7 @@
 package service
 
 import (
+	"fmt"
 	"github.com/ks3sdklib/aws-sdk-go/aws/awserr"
 	"math"
 	"net/http"
@@ -16,6 +17,7 @@ type Service struct {
 	JSONVersion string
 	RetryRules  func(*Request) time.Duration
 	ShouldRetry func(*Request) bool
+	AppFullName string
 }
 
 var schemeRE = regexp.MustCompile("^([^:]+)://")
@@ -47,7 +49,6 @@ func (service *Service) Initialize() {
 	}
 
 	service.Handlers.Validate.PushBack(ValidateEndpointHandler)
-	service.Handlers.Build.PushBack(UserAgentHandler)
 	service.Handlers.Build.PushBack(RequestIdHandler)
 	service.Handlers.Build.PushBack(CommonHeaderHandler)
 
@@ -66,6 +67,7 @@ func (service *Service) Initialize() {
 	//if service.Config.LogLevel == LevelDebug {
 	//	service.AddDebugHandlers()
 	//}
+	service.AppFullName = fmt.Sprintf("%s_%s", SDKVersion, service.Config.AppName)
 	service.buildEndpoint()
 }
 

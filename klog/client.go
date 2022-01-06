@@ -36,6 +36,9 @@ type ClientOptions struct {
 	// 0: 5000次 (默认值)
 	// -1: 0次
 	MaxRetries int
+
+	// 标识您上报的app名字
+	AppName string
 }
 
 type Client struct {
@@ -52,6 +55,7 @@ func NewClient(options *ClientOptions) *Client {
 			SecretKey:               options.SecretKey,
 			Credentials:             options.Credentials,
 			Endpoint:                options.Endpoint,
+			AppName:                 options.AppName,
 			Logger:                  options.Logger,
 			LogLevel:                options.LogLevel,
 			MaxRetries:              0,

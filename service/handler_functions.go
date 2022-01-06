@@ -30,11 +30,6 @@ func ValidateEndpointHandler(r *Request) {
 	}
 }
 
-// UserAgentHandler is a request handler for injecting User agent into requests.
-func UserAgentHandler(r *Request) {
-	r.HTTPRequest.Header.Set("User-Agent", SDKName+"/"+SDKVersion)
-}
-
 func RequestIdHandler(r *Request) {
 	reqId := RandomString()
 	r.RequestID = reqId
@@ -44,7 +39,7 @@ func RequestIdHandler(r *Request) {
 func CommonHeaderHandler(r *Request) {
 	r.HTTPRequest.Header.Set("Content-Type", "application/x-protobuf")
 	r.HTTPRequest.Header.Set("klog-Host", r.Endpoint)
-	r.HTTPRequest.Header.Set("x-klog-api-version", SDKVersion)
+	r.HTTPRequest.Header.Set("x-klog-api-version", r.AppFullName)
 	r.HTTPRequest.Header.Set("x-klog-signature-method", "hmac-sha1")
 }
 
