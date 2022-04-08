@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
 	"github.com/ks3sdklib/aws-sdk-go/aws/awserr"
-	"github.com/pierrec/lz4"
+	"github.com/pierrec/lz4/v4"
 	"io"
 	"io/ioutil"
 	"net/http"
@@ -43,9 +43,15 @@ func CommonHeaderHandler(r *Request) {
 	r.HTTPRequest.Header.Set("x-klog-signature-method", "hmac-sha1")
 }
 
+func ResetLz4Buffer(r *Request) {
+	r.lz4buffer.Reset()
+	r.lz4BufferPool.Put(r.lz4buffer)
+}
+
 func CompressLz4(r *Request) {
-	dst := new(bytes.Buffer)
-	z := lz4.NewWriter(dst)
+	r.lz4buffer = r.lz4BufferPool.Get().(*bytes.Buffer)
+	z := lz4.NewWriter(r.lz4buffer)
+	_ = z.Apply(lz4.BlockSizeOption(lz4.Block1Mb))
 	_, err := z.Write(r.data)
 	if err != nil {
 		r.Error = apierr.New("CompressLz4", "failed to write", err)
@@ -57,9 +63,7 @@ func CompressLz4(r *Request) {
 		return
 	}
 
-	compressed := dst.Bytes()
-
-	r.SetBufferBody(compressed)
+	r.SetBufferBody(r.lz4buffer.Bytes())
 	r.HTTPRequest.Header.Set("x-klog-compress-type", "lz4")
 }
 

@@ -29,8 +29,9 @@ type Request struct {
 	RetryDelay   time.Duration
 	MilliSec     float64
 
-	data  []byte
-	built bool
+	data      []byte
+	built     bool
+	lz4buffer *bytes.Buffer
 }
 
 // NewRequest returns a new Request pointer for the service API

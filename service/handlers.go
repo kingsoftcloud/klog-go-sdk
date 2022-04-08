@@ -11,6 +11,7 @@ type Handlers struct {
 	UnmarshalError   HandlerList
 	Retry            HandlerList
 	AfterRetry       HandlerList
+	Clean            HandlerList
 }
 
 // A HandlerList manages zero or more handlers in a list.

@@ -1,12 +1,14 @@
 package service
 
 import (
+	"bytes"
 	"fmt"
 	"github.com/ks3sdklib/aws-sdk-go/aws/awserr"
 	"math"
 	"net/http"
 	"net/http/httputil"
 	"regexp"
+	"sync"
 	"time"
 )
 
@@ -18,6 +20,8 @@ type Service struct {
 	RetryRules  func(*Request) time.Duration
 	ShouldRetry func(*Request) bool
 	AppFullName string
+
+	lz4BufferPool *sync.Pool
 }
 
 var schemeRE = regexp.MustCompile("^([^:]+)://")
@@ -54,6 +58,8 @@ func (service *Service) Initialize() {
 
 	if service.Config.CompressMethod == CompressMethodLz4 {
 		service.Handlers.Build.PushBack(CompressLz4)
+		service.Handlers.Clean.PushBack(ResetLz4Buffer)
+		service.lz4BufferPool = &sync.Pool{New: func() interface{} { return new(bytes.Buffer) }}
 	}
 
 	if !service.Config.DisableComputeChecksums {
