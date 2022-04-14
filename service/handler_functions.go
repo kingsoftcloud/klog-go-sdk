@@ -202,19 +202,27 @@ type responseMessage struct {
 // ValidateResponseHandler is a request handler to validate service response.
 func ValidateResponseHandler(r *Request) {
 	if r.HTTPResponse.StatusCode == 0 || r.HTTPResponse.StatusCode >= 300 {
-		if r.HTTPResponse.Body != nil {
-			defer r.HTTPResponse.Body.Close()
-			if responseBody, err := ioutil.ReadAll(r.HTTPResponse.Body); err == nil {
-				result := new(responseMessage)
-				err = json.Unmarshal(responseBody, result)
-				if err == nil {
-					r.Error = apierr.New(result.ErrorCode, result.ErrorMessage, nil)
-					return
-				}
+		defer r.HTTPResponse.Body.Close()
+		if responseBody, err := ioutil.ReadAll(r.HTTPResponse.Body); err == nil {
+			result := new(responseMessage)
+			err = json.Unmarshal(responseBody, result)
+			if err == nil {
+				r.Error = apierr.New(result.ErrorCode, result.ErrorMessage, nil)
+				return
 			}
 		}
 
 		message := fmt.Sprintf("unknown error, code=%v", r.HTTPResponse.StatusCode)
 		r.Error = apierr.New("UnknownError", message, nil)
+	}
+}
+
+// UnmarshalHandler unmarshal response body
+func UnmarshalHandler(r *Request) {
+	if r.HTTPResponse.StatusCode > 0 && r.HTTPResponse.StatusCode < 300 {
+		defer r.HTTPResponse.Body.Close()
+		if r.HTTPResponse.ContentLength > 0 {
+			_, _ = ioutil.ReadAll(r.HTTPResponse.Body)
+		}
 	}
 }

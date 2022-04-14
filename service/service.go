@@ -70,6 +70,7 @@ func (service *Service) Initialize() {
 	service.Handlers.Send.PushBack(SendHandler)
 	service.Handlers.AfterRetry.PushBack(AfterRetryHandler)
 	service.Handlers.ValidateResponse.PushBack(ValidateResponseHandler)
+	service.Handlers.Unmarshal.PushBack(UnmarshalHandler)
 	//if service.Config.LogLevel == LevelDebug {
 	//	service.AddDebugHandlers()
 	//}
