@@ -1,6 +1,7 @@
-package service
+package klog
 
 import (
+	"fmt"
 	"gitee.com/klogsdk/klog-go-sdk/credentials"
 	"net"
 	"net/http"
@@ -23,40 +24,50 @@ const (
 	CompressMethodLz4  = "lz4"
 )
 
-type Config struct {
-	AccessKey               string
-	SecretKey               string
-	Credentials             *credentials.Credentials
-	Endpoint                string
-	AppName                 string
-	DisableSSL              bool
-	HTTPClient              *http.Client
-	Logger                  Logger
-	LogLevel                int
-	MaxRetries              int
-	DisableComputeChecksums bool
-	CompressMethod          string
+type ClientOptions struct {
+	AccessKey   string
+	SecretKey   string
+	Credentials *credentials.Credentials
+	Endpoint    string
+	HTTPClient  *http.Client
+	Logger      Logger
+	LogLevel    int
+
+	// 发送日志的协程数
+	WorkerNum int
+
+	DropIfPoolNotExists bool
+	RateLimit           int
+	DownSampleRate      float64
+
+	// 客户端的重试次数
+	// 0: 5000次 (默认值)
+	// -1: 0次
+	MaxRetries int
+
+	// 标识上报的app名字，非必填
+	AppName string
 }
 
-func MakeConfig(config *Config) *Config {
-	if config.Credentials == nil {
-		if config.AccessKey != "" && config.SecretKey != "" {
-			config.Credentials = credentials.NewStaticCredentials(config.AccessKey, config.SecretKey, "")
+func (o *ClientOptions) init() {
+	if o.Credentials == nil {
+		if o.AccessKey != "" && o.SecretKey != "" {
+			o.Credentials = credentials.NewStaticCredentials(o.AccessKey, o.SecretKey, "")
 		} else {
-			config.Credentials = DefaultChainCredentials
+			o.Credentials = DefaultChainCredentials
 		}
 	}
 
-	if config.LogLevel == 0 {
-		config.LogLevel = LevelInfo
+	if o.LogLevel == 0 {
+		o.LogLevel = LevelInfo
 	}
 
-	if config.Logger == nil {
-		config.Logger = GetStdLogger(config.LogLevel)
+	if o.Logger == nil {
+		o.Logger = GetStdLogger(o.LogLevel)
 	}
 
-	if config.HTTPClient == nil {
-		config.HTTPClient = &http.Client{
+	if o.HTTPClient == nil {
+		o.HTTPClient = &http.Client{
 			Transport: &http.Transport{
 				Proxy: http.ProxyFromEnvironment,
 				DialContext: (&net.Dialer{
@@ -72,5 +83,9 @@ func MakeConfig(config *Config) *Config {
 		}
 	}
 
-	return config
+	if o.WorkerNum == 0 {
+		o.WorkerNum = 2
+	}
+
+	o.AppName = fmt.Sprintf("%s_%s", SDKVersion, o.AppName)
 }

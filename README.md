@@ -20,7 +20,6 @@ KLog客户端是线程安全的。在整个进程内您可以只创建一个KLog
 ```golang
 import (
    "gitee.com/klogsdk/klog-go-sdk/klog"
-   pb "gitee.com/klogsdk/klog-go-sdk/protobuf"
    "time"
 )
 
@@ -49,7 +48,7 @@ func main() {
 
 ```golang
 // 异步发送一条文本日志
-client.PushString("your_project_name", "your_pool_name", "hahaha1", time.Now().UnixMilli())
+err := client.PushString("your_project_name", "your_pool_name", "hahaha1", time.Now().UnixMilli())
 ```
 
 ### 上传多字段日志
@@ -58,16 +57,16 @@ KLog支持protobuf类型的日志。注意：同一日志池各条日志的数�
 
 ```golang
 // 异步发送一条protobuf日志
-pbLog := &pb.Log{Time: time.Now().UnixMilli()}
-pbLog.Contents = append(pbLog.Contents, &pb.Log_Content{
+pbLog := &klog.Log{Time: time.Now().UnixMilli()}
+pbLog.Contents = append(pbLog.Contents, &klog.Log_Content{
     Key:   "key1",
     Value: "hahaha4",
 })
-pbLog.Contents = append(pbLog.Contents, &pb.Log_Content{
+pbLog.Contents = append(pbLog.Contents, &klog.Log_Content{
     Key:   "key2",
     Value: "hahaha5",
 })
-client.Push("your_project_name", "your_pool_name", pbLog)
+err := client.Push("your_project_name", "your_pool_name", pbLog)
 ```
 
 ### 异步发送
@@ -84,7 +83,7 @@ KLog客户端默认是异步发送数据的，客户端内部的发送间隔为�
 
 ```golang
 // 立即发送客户端缓冲队列中还未发送的日志。
-client.Flush()
+client.Flush(true)
 ```
 
 ### 同步发送
@@ -101,8 +100,6 @@ client.Flush()
 + `Credentials` 选填。此项为空时，`AccessKey`和`SecretKey`不可为空。
 + `AccessKey` 选填。您在金山云的主账户或子账户的`ACCESS KEY ID`。
 + `SecretKey` 选填。您在金山云的主账户或子账户的`SECRET KEY ID`。
-+ `QueueSize` 客户端内部缓冲队列长度。默认为2000条日志。
-+ `DropWhenQueueIsFull` 默认情况下，当缓冲队列满时，`client.Push()`会阻塞并等待空位。如果设置为`true`，则不等待，直接丢弃日志。默认为`false`
 + `RateLimit` 限制发送速率为每秒多少条。此项配置可降低CPU使用率，但会降低发送速率，在日志较多时，缓冲队列可能会满。默认为0，即不限制。
 + `DownSampleRate` 降采样率。例如设置为0.15时，将只发送15%的日志，其余丢弃。此项配置可降低CPU使用率。默认为1，即发送所有日志。
 + `MaxRetries` 发送失败后的重试次数，达到次数后如果仍然失败则丢弃日志。默认为5000次。
@@ -110,9 +107,8 @@ client.Flush()
 + `LogLevel` 客户端内部日志打印level。默认为service.LevelInfo。
 + `HTTPClient` 客户端所使用的http客户端。
 + `DropIfPoolNotExists` 如果服务器返回日志池不存在，是否丢弃日志。默认为`false`，即不丢弃。
-+ `Callback` 每条日志在发送成功或丢弃时的回调函数。
 
-### Client.Push(projectName, logPoolName string, log *pb.Log) uint64
+### Client.Push(projectName, logPoolName string, log *pb.Log) error
 
 上传一条日志。参数如下：
 
@@ -120,10 +116,8 @@ client.Flush()
 + `logPoolName` 必填。日志池名称
 + `log` 必填。日志数据，protobuf类型。
 
-返回值：该日志在程序内部的序号，在回调时用到。如果为0，表示被降采样或队列满之后被丢弃。
 
-
-### Client.PushString(projectName, logPoolName, message string, timestamp int64) uint64
+### Client.PushString(projectName, logPoolName, message string, timestamp int64) error
 
 上传一条文本日志。参数如下：
 
@@ -132,6 +126,13 @@ client.Flush()
 + `message` 必填。日志数据，字符串类型。
 + `timestamp` 日志时间戳，UNIX毫秒值。
 
-### Client.Flush()
+### Client.Flush(wait)
 
 立即发送客户端缓冲队列中还未发送的日志。
++ `wait` 必填。是否等待发送结束
+
+### Client.GetStat()
+获取发送统计
+
+### Client.GetStatDelta()
+获取发送统计距离上次调用GetStatDelta()的增量，

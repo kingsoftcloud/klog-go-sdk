@@ -9,3 +9,24 @@ const (
 	MaxLogGroupSize    = 3000000 // byte
 	LogGroupSizeToSend = 2000000 // byte
 )
+
+// 错误码
+const (
+	InternalServerError      = "InternalServerError"
+	SignatureNotMatch        = "SignatureNotMatch"
+	PostBodyTooLarge         = "PostBodyTooLarge"
+	PostBodyInvalid          = "PostBodyInvalid" // deprecated
+	ProjectOrLogPoolNotExist = "ProjectOrLogPoolNotExist"
+	UserNotExist             = "UserNotExist"
+	MaxBulkSizeExceeded      = "MaxBulkSizeExceeded"
+	MaxKeyCountExceeded      = "MaxKeyCountExceeded"
+	MaxKeySizeExceeded       = "MaxKeySizeExceeded"
+	MaxValueSizeExceeded     = "MaxValueSizeExceeded"
+	MaxLogSizeExceeded       = "MaxLogSizeExceeded"
+	InvalidUtf8InKey         = "InvalidUtf8InKey"
+	InvalidUtf8InValue       = "InvalidUtf8InValue"
+	HttpError                = "HttpError"
+	SignatureError           = "SignatureError"
+	CompressLz4Error         = "CompressLz4Error"
+	UnknownError             = "UnknownError"
+)

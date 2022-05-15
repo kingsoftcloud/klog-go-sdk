@@ -1,4 +1,4 @@
-package internal
+package klog
 
 import (
 	"github.com/stretchr/testify/assert"
