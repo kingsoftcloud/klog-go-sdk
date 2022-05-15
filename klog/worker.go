@@ -285,9 +285,9 @@ func (o *worker) send(req *http.Request) (resMsg *responseMessage, err error) {
 	if resp, err = o.options.HTTPClient.Do(req); err != nil {
 		return nil, apierr.New(HttpError, err.Error(), nil)
 	}
-	defer resp.Body.Close()
 
 	if resp.ContentLength > 0 {
+		defer resp.Body.Close()
 		if respData, err = ioutil.ReadAll(resp.Body); err != nil {
 			return resMsg, apierr.New(HttpError, fmt.Sprintf("reading response body error, code=%d, error=%s", resp.StatusCode, err.Error()), nil)
 		} else if err = json.Unmarshal(respData, &resMsg); err != nil {
