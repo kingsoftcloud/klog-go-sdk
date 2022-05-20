@@ -34,14 +34,14 @@ type ClientOptions struct {
 	LogLevel    int
 
 	// 发送日志的协程数
-	WorkerNum int
-
+	WorkerNum           int
+	CompressMethod      string
 	DropIfPoolNotExists bool
 	RateLimit           int
 	DownSampleRate      float64
 
 	// 客户端的重试次数
-	// 0: 5000次 (默认值)
+	// 0: 1000次 (默认值)
 	// -1: 0次
 	MaxRetries int
 
@@ -85,6 +85,16 @@ func (o *ClientOptions) init() {
 
 	if o.WorkerNum == 0 {
 		o.WorkerNum = 2
+	}
+
+	if o.CompressMethod != CompressMethodNone {
+		o.CompressMethod = CompressMethodLz4
+	}
+
+	if o.MaxRetries == 0 {
+		o.MaxRetries = 1000
+	} else if o.MaxRetries < 0 {
+		o.MaxRetries = 0
 	}
 
 	o.AppName = fmt.Sprintf("%s_%s", SDKVersion, o.AppName)

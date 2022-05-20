@@ -6,19 +6,20 @@ import (
 )
 
 type Stat struct {
-	SentBatches     int64
-	FailedBatches   int64
-	CanceledLogs    int64
 	CurRetried      int64
-	DroppedLogs     int64
-	FailedLogs      int64
+	DownSampledLogs int64 // 被降采样丢弃的日志数
+	DroppedLogs     int64 // 因日志池不存在，被丢弃的日志数
+	ErroredLogs     int64 // 单条超限或编码错误，被丢弃的日志数
+	FailedBatches   int64
+	FailedLogs      int64 // 达到最大重试次数之后，被丢弃的日志数
 	LastError       string
 	LastLogs        int64
 	LastRetried     int64
 	LastRetriedAt   string
 	LastSucceededAt string
 	Retried         int64
-	SentLogs        int64
+	SentBatches     int64
+	SentLogs        int64 // 发送成功的日志数
 	StartedAt       string
 
 	lock     *sync.Mutex
@@ -32,15 +33,16 @@ func newStat() *Stat {
 	}
 }
 
-func (o *Stat) addSentBatches(n int)        { atomic.AddInt64(&o.SentBatches, int64(n)) }
-func (o *Stat) addFailedBatches(n int)      { atomic.AddInt64(&o.FailedBatches, int64(n)) }
-func (o *Stat) addCanceledLogs(n int)       { atomic.AddInt64(&o.CanceledLogs, int64(n)) }
 func (o *Stat) setCurRetried(n int)         { atomic.StoreInt64(&o.CurRetried, int64(n)) }
+func (o *Stat) addDownSampledLogs(n int)    { atomic.AddInt64(&o.DownSampledLogs, int64(n)) }
 func (o *Stat) addDroppedLogs(n int)        { atomic.AddInt64(&o.DroppedLogs, int64(n)) }
+func (o *Stat) addErroredLogs(n int)        { atomic.AddInt64(&o.ErroredLogs, int64(n)) }
+func (o *Stat) addFailedBatches(n int)      { atomic.AddInt64(&o.FailedBatches, int64(n)) }
 func (o *Stat) addFailedLogs(n int)         { atomic.AddInt64(&o.FailedLogs, int64(n)) }
 func (o *Stat) addLastLogs(n int)           { atomic.AddInt64(&o.LastLogs, int64(n)) }
 func (o *Stat) setLastRetried(n int)        { atomic.StoreInt64(&o.LastRetried, int64(n)) }
 func (o *Stat) addRetried(n int)            { atomic.AddInt64(&o.Retried, int64(n)) }
+func (o *Stat) addSentBatches(n int)        { atomic.AddInt64(&o.SentBatches, int64(n)) }
 func (o *Stat) addSentLogs(n int)           { atomic.AddInt64(&o.SentLogs, int64(n)) }
 func (o *Stat) setLastError(e string)       { o.LastError = e }
 func (o *Stat) setLastRetriedAt(e string)   { o.LastRetriedAt = e }
@@ -49,16 +51,17 @@ func (o *Stat) setStartedAt(e string)       { o.StartedAt = e }
 
 func (o *Stat) getCurrent() *Stat {
 	return &Stat{
-		SentBatches:   atomic.LoadInt64(&o.SentBatches),
-		FailedBatches: atomic.LoadInt64(&o.FailedBatches),
-		CanceledLogs:  atomic.LoadInt64(&o.CanceledLogs),
-		CurRetried:    atomic.LoadInt64(&o.CurRetried),
-		DroppedLogs:   atomic.LoadInt64(&o.DroppedLogs),
-		FailedLogs:    atomic.LoadInt64(&o.FailedLogs),
-		LastLogs:      atomic.LoadInt64(&o.LastLogs),
-		LastRetried:   atomic.LoadInt64(&o.LastRetried),
-		Retried:       atomic.LoadInt64(&o.Retried),
-		SentLogs:      atomic.LoadInt64(&o.SentLogs),
+		CurRetried:      atomic.LoadInt64(&o.CurRetried),
+		DownSampledLogs: atomic.LoadInt64(&o.DownSampledLogs),
+		DroppedLogs:     atomic.LoadInt64(&o.DroppedLogs),
+		ErroredLogs:     atomic.LoadInt64(&o.ErroredLogs),
+		FailedBatches:   atomic.LoadInt64(&o.FailedBatches),
+		FailedLogs:      atomic.LoadInt64(&o.FailedLogs),
+		LastLogs:        atomic.LoadInt64(&o.LastLogs),
+		LastRetried:     atomic.LoadInt64(&o.LastRetried),
+		Retried:         atomic.LoadInt64(&o.Retried),
+		SentBatches:     atomic.LoadInt64(&o.SentBatches),
+		SentLogs:        atomic.LoadInt64(&o.SentLogs),
 	}
 }
 
@@ -67,16 +70,17 @@ func (o *Stat) getDelta() *Stat {
 	defer o.lock.Unlock()
 	cur := o.getCurrent()
 	d := &Stat{
-		SentBatches:     cur.SentBatches - o.lastStat.SentBatches,
-		FailedBatches:   cur.FailedBatches - o.lastStat.FailedBatches,
-		CanceledLogs:    cur.CanceledLogs - o.lastStat.CanceledLogs,
-		CurRetried:      cur.CurRetried - o.lastStat.CurRetried,
+		DownSampledLogs: cur.DownSampledLogs - o.lastStat.DownSampledLogs,
 		DroppedLogs:     cur.DroppedLogs - o.lastStat.DroppedLogs,
+		ErroredLogs:     cur.ErroredLogs - o.lastStat.ErroredLogs,
+		FailedBatches:   cur.FailedBatches - o.lastStat.FailedBatches,
 		FailedLogs:      cur.FailedLogs - o.lastStat.FailedLogs,
 		LastLogs:        cur.LastLogs - o.lastStat.LastLogs,
 		LastRetried:     cur.LastRetried - o.lastStat.LastRetried,
 		Retried:         cur.Retried - o.lastStat.Retried,
+		SentBatches:     cur.SentBatches - o.lastStat.SentBatches,
 		SentLogs:        cur.SentLogs - o.lastStat.SentLogs,
+		CurRetried:      cur.CurRetried,
 		LastError:       o.LastError,
 		LastRetriedAt:   o.LastRetriedAt,
 		LastSucceededAt: o.LastSucceededAt,

@@ -95,7 +95,7 @@ func (o *worker) push(projectName, logPoolName string, log *Log) error {
 
 	if o.downSampler != nil && !o.downSampler.Ok() {
 		// 被降采样，抛弃这条日志
-		o.stat.addDroppedLogs(1)
+		o.stat.addDownSampledLogs(1)
 		o.logger().Debugf("klog.worker: down sampled, drop 1 log, project=%s, pool=%s", projectName, logPoolName)
 		return nil
 	}
@@ -108,7 +108,7 @@ func (o *worker) push(projectName, logPoolName string, log *Log) error {
 	size := proto.Size(log)
 	// 检查这条日志
 	if err := o.checkLog(log, size); err != nil {
-		o.stat.addCanceledLogs(1)
+		o.stat.addErroredLogs(1)
 		return err
 	}
 
@@ -119,7 +119,7 @@ func (o *worker) push(projectName, logPoolName string, log *Log) error {
 
 	// 处理这条log
 	o.addBuf(projectName, logPoolName, log, size)
-	if o.bufSize >= LogGroupSizeToSend || o.bufLogCount >= MaxBulkSize {
+	if o.bufSize >= MaxLogGroupSize || o.bufLogCount >= MaxBulkSize {
 		o.pushQueue(false)
 	}
 	return nil
@@ -181,6 +181,7 @@ type responseMessage struct {
 func (o *worker) worker(number int, ctx context.Context, cancel context.CancelFunc) {
 	defer cancel()
 	defer o.wg.Done()
+	var resMsg *responseMessage
 
 	for {
 		select {
@@ -197,72 +198,80 @@ func (o *worker) worker(number int, ctx context.Context, cancel context.CancelFu
 
 			// data
 			data, err := proto.Marshal(event.logGroupList)
-			if err != nil {
-				o.logger().Errorf("klog.worker[%d]: %s", number, err.Error())
-			}
-			data, _ = compressLz4(data)
+			event = nil
+			if err == nil {
+				if o.options.CompressMethod == CompressMethodLz4 {
+					data, _ = compressLz4(data)
+				}
 
-			// url
-			url := fmt.Sprintf("%s/PutLogsM?DropIfPoolNotExists=%s",
-				o.options.Endpoint, strconv.FormatBool(o.options.DropIfPoolNotExists))
+				// url
+				url := fmt.Sprintf("%s/PutLogsM?DropIfPoolNotExists=%s",
+					o.options.Endpoint, strconv.FormatBool(o.options.DropIfPoolNotExists))
 
-			// request
-			req, _ := http.NewRequest("POST", url, bytes.NewReader(data))
-			req.Header.Set("Content-Length", strconv.Itoa(len(data)))
-			req.Header.Set("Content-Type", "application/x-protobuf")
-			req.Header.Set("x-klog-api-version", o.options.AppName)
-			req.Header.Set("x-klog-signature-method", "hmac-sha1")
-			req.Header.Set("x-klog-compress-type", "lz4")
+				// request
+				req, _ := http.NewRequest("POST", url, bytes.NewReader(data))
+				req.Header.Set("Content-Length", strconv.Itoa(len(data)))
+				req.Header.Set("Content-Type", "application/x-protobuf")
+				req.Header.Set("x-klog-api-version", o.options.AppName)
+				req.Header.Set("x-klog-signature-method", "hmac-sha1")
+				req.Header.Set("x-klog-compress-type", "lz4")
 
-			// loop for retry
-			var retried int
-			for {
-				o.stat.setCurRetried(retried)
+				// loop for retry
+				var retried int
+				for {
+					o.stat.setCurRetried(retried)
 
-				o.logger().Debugf("klog.worker[%d]: sending %d logs", number, count)
+					o.logger().Debugf("klog.worker[%d]: sending %d logs", number, count)
 
-				if resMsg, err1 := o.send(req); err1 == nil {
-					if resMsg == nil || resMsg.ErrorCode == "" {
-						// 发送成功
-						o.stat.setLastSucceededAt(nowString())
-						o.stat.addSentBatches(1)
-						o.stat.addSentLogs(count - resMsg.DroppedLogs)
-						o.stat.addCanceledLogs(resMsg.DroppedLogs)
-						break
-					} else {
-						// 返回错误码
-						err = apierr.New(resMsg.ErrorCode, resMsg.ErrorMessage, nil)
+					if resMsg, err = o.send(req); err == nil {
+						if resMsg == nil || resMsg.ErrorCode == "" {
+							// 发送成功
+							o.stat.setLastSucceededAt(nowString())
+							o.stat.addSentBatches(1)
+							o.stat.addSentLogs(count - resMsg.DroppedLogs)
+							o.stat.addDroppedLogs(resMsg.DroppedLogs)
+							if resMsg.DroppedLogs > 0 {
+								o.logger().Warnf("klog.worker[%d]: %d logs dropped because of log pool being not exists",
+									number, resMsg.DroppedLogs)
+							}
+							break
+						} else {
+							// 返回错误码
+							err = apierr.New(resMsg.ErrorCode, resMsg.ErrorMessage, nil)
+						}
 					}
-				} else {
-					err = err1
+
+					o.logger().Warnf("klog.worker[%d]: send error, err=%s", number, err.Error())
+
+					o.stat.setLastError(err.Error())
+					if retried >= o.options.MaxRetries {
+						o.stat.addFailedBatches(1)
+						o.stat.addFailedLogs(count)
+						o.logger().Warnf("klog.worker[%d]: max retries reached, stop retry", number)
+						break
+					}
+
+					o.logger().Infof("klog.worker[%d]: sleep then retry", number)
+
+					// 其他问题都需要重试
+					timer := makeRandomTimer(retried)
+					select {
+					case <-timer.C:
+						retried++
+						o.stat.addRetried(1)
+						o.stat.setLastRetried(retried)
+						o.stat.setLastRetriedAt(nowString())
+						continue
+					case <-ctx.Done():
+						// 收到停止信号
+						o.logger().Infof("klog.worker[%d]: cancel received, stop retry", number)
+						return
+					}
 				}
-
-				o.logger().Warnf("klog.worker[%d]: send error, err=%s", number, err.Error())
-
-				o.stat.setLastError(err.Error())
-				if retried >= o.options.MaxRetries {
-					o.stat.addFailedBatches(1)
-					o.stat.addFailedLogs(count)
-					o.logger().Warnf("klog.worker[%d]: max retries reached, stop retry", number)
-					break
-				}
-
-				o.logger().Infof("klog.worker[%d]: sleep then retry", number)
-
-				// 其他问题都需要重试
-				timer := makeRandomTimer(retried)
-				select {
-				case <-timer.C:
-					retried++
-					o.stat.addRetried(1)
-					o.stat.setLastRetried(retried)
-					o.stat.setLastRetriedAt(nowString())
-					continue
-				case <-ctx.Done():
-					// 收到停止信号
-					o.logger().Infof("klog.worker[%d]: cancel received, stop retry", number)
-					return
-				}
+			} else {
+				o.stat.addFailedBatches(1)
+				o.stat.addFailedLogs(count)
+				o.logger().Errorf("klog.worker[%d]: %s", number, err.Error())
 			}
 			if needAck {
 				o.ack <- struct{}{}
@@ -291,7 +300,7 @@ func (o *worker) send(req *http.Request) (resMsg *responseMessage, err error) {
 		if respData, err = ioutil.ReadAll(resp.Body); err != nil {
 			return resMsg, apierr.New(HttpError, fmt.Sprintf("reading response body error, code=%d, error=%s", resp.StatusCode, err.Error()), nil)
 		} else if err = json.Unmarshal(respData, &resMsg); err != nil {
-			return resMsg, apierr.New(HttpError, fmt.Sprintf("unmarshal response body error, code=%d, error=%s", resp.StatusCode, err.Error()), nil)
+			return nil, apierr.New(HttpError, fmt.Sprintf("unmarshal response body error, code=%d, error=%s", resp.StatusCode, err.Error()), nil)
 		} else {
 			return resMsg, nil
 		}
