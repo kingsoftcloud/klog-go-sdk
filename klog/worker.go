@@ -271,7 +271,7 @@ func (o *worker) worker(number int, ctx context.Context, cancel context.CancelFu
 			} else {
 				o.stat.addFailedBatches(1)
 				o.stat.addFailedLogs(count)
-				o.logger().Errorf("klog.worker[%d]: %s", number, err.Error())
+				o.logger().Errorf("klog.worker[%d]: proto.Marshal error: %s", number, err.Error())
 			}
 			if needAck {
 				o.ack <- struct{}{}
