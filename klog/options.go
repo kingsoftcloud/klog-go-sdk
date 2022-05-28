@@ -39,11 +39,7 @@ type ClientOptions struct {
 	DropIfPoolNotExists bool
 	RateLimit           int
 	DownSampleRate      float64
-
-	// 客户端的重试次数
-	// 0: 1000次 (默认值)
-	// -1: 0次
-	MaxRetries int
+	MaxRetries          int
 
 	// 标识上报的app名字，非必填
 	AppName string
@@ -89,12 +85,6 @@ func (o *ClientOptions) init() {
 
 	if o.CompressMethod != CompressMethodNone {
 		o.CompressMethod = CompressMethodLz4
-	}
-
-	if o.MaxRetries == 0 {
-		o.MaxRetries = 1000
-	} else if o.MaxRetries < 0 {
-		o.MaxRetries = 0
 	}
 
 	o.AppName = fmt.Sprintf("%s_%s", SDKVersion, o.AppName)

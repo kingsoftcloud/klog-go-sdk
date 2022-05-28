@@ -102,7 +102,7 @@ client.Flush(true)
 + `SecretKey` 选填。您在金山云的主账户或子账户的`SECRET KEY ID`。
 + `RateLimit` 限制发送速率为每秒多少条。此项配置可降低CPU使用率，但会降低发送速率，在日志较多时，缓冲队列可能会满。默认为0，即不限制。
 + `DownSampleRate` 降采样率。例如设置为0.15时，将只发送15%的日志，其余丢弃。此项配置可降低CPU使用率。默认为1，即发送所有日志。
-+ `MaxRetries` 发送失败后的重试次数，达到次数后如果仍然失败则丢弃日志。默认为5000次。
++ `MaxRetries` 发送失败后的重试次数，达到次数后如果仍然失败则丢弃日志。
 + `Logger` 设置客户端输出自身运行状态的日志对象。默认为打印到stdout。
 + `LogLevel` 客户端内部日志打印level。默认为service.LevelInfo。
 + `HTTPClient` 客户端所使用的http客户端。
