@@ -231,7 +231,7 @@ func (o *worker) worker(number int, ctx context.Context, cancel context.CancelFu
 							o.stat.addSentLogs(count - resMsg.DroppedLogs)
 							o.stat.addDroppedLogs(resMsg.DroppedLogs)
 							if resMsg.DroppedLogs > 0 {
-								o.logger().Warnf("klog.worker[%d]: %d logs dropped because of log pool being not exists",
+								o.logger().Debugf("klog.worker[%d]: %d logs dropped because of log pool being not exists",
 									number, resMsg.DroppedLogs)
 							}
 							break
