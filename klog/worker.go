@@ -247,7 +247,7 @@ func (o *worker) worker(number int, ctx context.Context, cancel context.CancelFu
 					if retried >= o.options.MaxRetries {
 						o.stat.addFailedBatches(1)
 						o.stat.addFailedLogs(count)
-						o.logger().Warnf("klog.worker[%d]: max retries reached, stop retry", number)
+						o.logger().Warnf("klog.worker[%d]: max retries reached, stop retry, %d logs failed", number, count)
 						break
 					}
 
