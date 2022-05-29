@@ -162,12 +162,14 @@ func (o *worker) pushQueue(needAck bool) {
 }
 
 func (o *worker) ticker() {
-	ticker := time.NewTicker(time.Millisecond * time.Duration(100))
+	ticker := time.NewTicker(time.Millisecond * time.Duration(200))
+	preCount := o.bufLogCount
 	for range ticker.C {
 		o.lock.Lock()
-		if time.Now().Sub(o.lastPushQueueAt) > time.Duration(2)*time.Second && o.bufLogCount > 0 {
+		if time.Now().Sub(o.lastPushQueueAt) > time.Duration(2)*time.Second && o.bufLogCount > 0 && preCount == o.bufLogCount {
 			o.pushQueue(false)
 		}
+		preCount = o.bufLogCount
 		o.lock.Unlock()
 	}
 }
