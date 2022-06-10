@@ -15,9 +15,9 @@ func init() {
 }
 
 func TestMain(m *testing.M) {
-	//server.start()
+	server.start()
 	m.Run()
-	//server.stop()
+	server.stop()
 }
 
 func Test_MockServer(t *testing.T) {
@@ -223,13 +223,36 @@ func Test_PoolNotExists(t *testing.T) {
 		client.PushString(p, l, "message", time.Now().UnixMilli())
 	}
 	client.Flush(true)
-	time.Sleep(time.Second * time.Duration(2))
 
 	// test client stat
 	clientStat := client.GetStat()
 	a.Equal(n, int(clientStat.DroppedLogs))
 	a.Equal(0, int(clientStat.SentLogs))
 	a.Equal(3, int(clientStat.SentBatches))
+}
+
+func Test_PoolNotExistsAndNotDrop(t *testing.T) {
+	server.clearStat()
+	a := assert.New(t)
+	p := "p"
+	l := "not_exists"
+	n := 10000
+	client := klog.NewClient(&klog.ClientOptions{
+		AccessKey:           "ak",
+		SecretKey:           "sk",
+		Endpoint:            endpoint,
+		DropIfPoolNotExists: false,
+	})
+	for i := 0; i < n; i++ {
+		client.PushString(p, l, "message", time.Now().UnixMilli())
+	}
+	client.Flush(true)
+
+	// test client stat
+	clientStat := client.GetStat()
+	a.Equal(n, int(clientStat.FailedLogs))
+	a.Equal(0, int(clientStat.SentLogs))
+	a.Equal(3, int(clientStat.FailedBatches))
 }
 
 func Test_DownSample(t *testing.T) {
