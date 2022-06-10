@@ -3,7 +3,6 @@ package integ
 import (
 	"fmt"
 	"gitee.com/klogsdk/klog-go-sdk/klog"
-	"gitee.com/klogsdk/klog-go-sdk/service"
 	"github.com/stretchr/testify/assert"
 	"testing"
 	"time"
@@ -16,16 +15,16 @@ func init() {
 }
 
 func TestMain(m *testing.M) {
-	server.start()
+	//server.start()
 	m.Run()
-	server.stop()
+	//server.stop()
 }
 
 func Test_MockServer(t *testing.T) {
 	server.clearStat()
-	_, _ = server.doRequest("/PutLogs?ProjectName=test&LogPoolName=test")
+	_, _ = server.doRequest("/PutLogsM")
 	a := assert.New(t)
-	stat := server.getPoolStat("test", "test")
+	stat := server.getPoolStat("", "")
 	a.Equal(1, stat.Requests)
 	a.Equal(1, stat.C400)
 	server.clearStat()
@@ -41,23 +40,29 @@ func Test_Send(t *testing.T) {
 	client.PushString(p, l, "message", time.Now().UnixMilli())
 	time.Sleep(time.Duration(2050) * time.Millisecond)
 	stat := server.getPoolStat(p, l)
+	a.Equal(1, stat.Batches)
+	a.Equal(1, stat.Logs)
+	a.Equal(1, stat.Contents)
+
+	stat = server.getPoolStat("", "")
 	a.Equal(1, stat.Requests)
 	a.Equal(1, stat.C200)
 	a.Equal(0, stat.C400)
 	a.Equal(0, stat.C500)
-	a.Equal(1, stat.Logs)
-	a.Equal(1, stat.Contents)
 
 	client.PushString(p, l, "message", time.Now().UnixMilli())
 	client.PushString(p, l, "message", time.Now().UnixMilli())
-	client.Flush()
+	client.Flush(true)
 	stat = server.getPoolStat(p, l)
+	a.Equal(2, stat.Batches)
+	a.Equal(3, stat.Logs)
+	a.Equal(3, stat.Contents)
+
+	stat = server.getPoolStat("", "")
 	a.Equal(2, stat.Requests)
 	a.Equal(2, stat.C200)
 	a.Equal(0, stat.C400)
 	a.Equal(0, stat.C500)
-	a.Equal(3, stat.Logs)
-	a.Equal(3, stat.Contents)
 
 }
 
@@ -72,14 +77,18 @@ func Test_BatchSend(t *testing.T) {
 		client.PushString(p, l, "message", time.Now().UnixMilli())
 	}
 
-	client.Flush()
+	client.Flush(true)
 	stat := server.getPoolStat(p, l)
+	a.Equal(3, stat.Batches)
+	a.Equal(n, stat.Logs)
+	a.Equal(n, stat.Contents)
+
+	stat = server.getPoolStat("", "")
 	a.Equal(3, stat.Requests)
 	a.Equal(3, stat.C200)
 	a.Equal(0, stat.C400)
 	a.Equal(0, stat.C500)
-	a.Equal(n, stat.Logs)
-	a.Equal(n, stat.Contents)
+
 }
 
 func Test_InternalServerErrorAndMaxRetries(t *testing.T) {
@@ -95,16 +104,50 @@ func Test_InternalServerErrorAndMaxRetries(t *testing.T) {
 	})
 	client.PushString(p, l, "message", time.Now().UnixMilli())
 	server.setModeInternalServerError()
-	client.Flush()
-	stat := server.getPoolStat(p, l)
+	client.Flush(true)
+	stat := server.getPoolStat("", "")
 	a.Equal(5, stat.Requests)
 	a.Equal(5, stat.C500)
 
 	// test client stat
-	clientStat := client.GetStats()["p__l"]
-	a.Equal(1, int(clientStat.Batches))
-	a.Less(0, int(clientStat.FailedBytes))
+	clientStat := client.GetStat()
+	a.Equal(4, int(clientStat.Retried))
+	a.Equal(1, int(clientStat.FailedBatches))
 	a.Equal(1, int(clientStat.FailedLogs))
+}
+
+func TestFlush(t *testing.T) {
+	server.clearStat()
+	a := assert.New(t)
+	p := "p"
+	l := "l"
+	n := 200000
+
+	client := klog.NewClient(&klog.ClientOptions{
+		AccessKey: "ak",
+		SecretKey: "sk",
+		Endpoint:  endpoint,
+		WorkerNum: 5,
+	})
+	for i := 0; i < n; i++ {
+		if i%5000 == 0 {
+			client.Flush(true)
+		}
+		client.PushString(p, l, "message", time.Now().UnixMilli())
+	}
+
+	client.Flush(true)
+
+	// client stat
+	clientStat := client.GetStat()
+
+	// server stat
+	serverStat := server.getPoolStat(p, l)
+	a.Equal(n, serverStat.Logs)
+	a.Equal(n, serverStat.Contents)
+	a.Equal(serverStat.Logs, int(clientStat.SentLogs))
+	a.Equal(serverStat.Batches, int(clientStat.SentBatches))
+	a.Equal(0, int(clientStat.Retried))
 }
 
 func Test_InternalServerErrorAndRecover(t *testing.T) {
@@ -112,63 +155,63 @@ func Test_InternalServerErrorAndRecover(t *testing.T) {
 	a := assert.New(t)
 	p := "p"
 	l := "l"
-	n := 8000
-	client := klog.NewClient(&klog.ClientOptions{AccessKey: "ak", SecretKey: "sk", Endpoint: endpoint, QueueSize: 4096})
+	n := 4000
+	client := klog.NewClient(&klog.ClientOptions{
+		AccessKey:  "ak",
+		SecretKey:  "sk",
+		Endpoint:   endpoint,
+		MaxRetries: 100,
+	})
 
 	mode500 := false
 	for i := 0; i < n; i++ {
-		if i%100 == 0 {
+		if i%200 == 0 {
 			if mode500 {
 				server.setModeInternalServerError()
 			} else {
 				server.setModeNormal()
 			}
 			mode500 = !mode500
+			client.Flush(false)
 		}
-
 		client.PushString(p, l, "message", time.Now().UnixMilli())
 		time.Sleep(time.Millisecond * time.Duration(1))
 	}
 	server.setModeNormal()
-	client.Flush()
+
+	client.Flush(true)
+
+	// client stat
+	clientStat := client.GetStat()
+	now := time.Now().In(klog.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
+	a.Equal(0, int(clientStat.DownSampledLogs))
+	a.Equal(0, int(clientStat.DroppedLogs))
+	a.Equal(0, int(clientStat.ErroredLogs))
+	a.Equal(0, int(clientStat.FailedBatches))
+	a.Equal(0, int(clientStat.FailedLogs))
+	a.NotEqual("", clientStat.LastError)
+	a.Less(0, int(clientStat.LastLogs))
+	a.Greater(now, clientStat.LastRetriedAt)
+	a.Greater(now, clientStat.LastSucceededAt)
+	a.Greater(now, clientStat.StartedAt)
+
+	// server stat
 	serverStat := server.getPoolStat(p, l)
 	a.Equal(n, serverStat.Logs)
 	a.Equal(n, serverStat.Contents)
-
-	// test client stat
-	clientStat := client.GetStats()["p__l"]
-	now := time.Now().In(service.BeijingZone).Format("2006-01-02T15:04:05.000+0800")
-	a.Equal(serverStat.C200, int(clientStat.Batches))
-	a.Equal(0, int(clientStat.CanceledBytes))
-	a.Equal(0, int(clientStat.CanceledLogs))
-	a.Equal("", clientStat.CurError)
-	a.Equal(0, int(clientStat.CurQueueLen))
-	a.Equal(0, int(clientStat.CurRetried))
-	a.Equal(0, int(clientStat.DroppedLogs))
-	a.Equal(serverStat.C500, int(clientStat.ErrorReq))
-	a.Less(0.0, clientStat.ErrorReqSec)
-	a.Equal(0, int(clientStat.FailedBytes))
-	a.Equal(0, int(clientStat.FailedLogs))
-	a.Less(0, int(clientStat.LastBytes))
-	a.NotEqual("", clientStat.LastError)
-	a.Less(0, int(clientStat.LastLogs))
-	a.Less(0.0, clientStat.LastReqMilliSec)
-	//a.Greater(0, int(clientStat.LastRetried))
-	a.Greater(now, clientStat.LastRetriedAt)
-	a.Greater(now, clientStat.LastSucceededAt)
-	a.Equal(serverStat.C200+serverStat.C500, int(clientStat.Req))
-	a.Less(0.0, clientStat.ReqSec)
-	a.Equal(serverStat.C500, int(clientStat.Retried))
-	a.Less(0, int(clientStat.SentBytes))
 	a.Equal(serverStat.Logs, int(clientStat.SentLogs))
-	a.Greater(now, clientStat.StartedAt)
+	a.Equal(serverStat.Batches, int(clientStat.SentBatches))
+
+	serverStat = server.getPoolStat("", "")
+	a.Equal(serverStat.C200, int(clientStat.SentBatches))
+	a.Equal(serverStat.C500, int(clientStat.Retried))
 }
 
 func Test_PoolNotExists(t *testing.T) {
 	server.clearStat()
 	a := assert.New(t)
 	p := "p"
-	l := "l"
+	l := "not_exists"
 	n := 10000
 	client := klog.NewClient(&klog.ClientOptions{
 		AccessKey:           "ak",
@@ -176,49 +219,17 @@ func Test_PoolNotExists(t *testing.T) {
 		Endpoint:            endpoint,
 		DropIfPoolNotExists: true,
 	})
-	server.setModeProjectOrLogPoolNotExist()
 	for i := 0; i < n; i++ {
 		client.PushString(p, l, "message", time.Now().UnixMilli())
 	}
-	client.Flush()
-	serverStat := server.getPoolStat(p, l)
-	a.Equal(0, serverStat.C200)
-	a.Equal(3, serverStat.C400)
+	client.Flush(true)
+	time.Sleep(time.Second * time.Duration(2))
 
 	// test client stat
-	clientStat := client.GetStats()["p__l"]
-	a.Equal(n, int(clientStat.CanceledLogs))
-	a.Less(0, int(clientStat.CanceledBytes))
-	a.Equal(serverStat.C400, int(clientStat.ErrorReq))
-}
-
-func Test_DropWhenQueueIsFull(t *testing.T) {
-	server.clearStat()
-	a := assert.New(t)
-	p := "p"
-	l := "l"
-	n := 10000
-	client := klog.NewClient(&klog.ClientOptions{
-		AccessKey:           "ak",
-		SecretKey:           "sk",
-		Endpoint:            endpoint,
-		DropWhenQueueIsFull: true,
-		QueueSize:           1000,
-	})
-	server.setModeInternalServerError()
-	for i := 0; i < n; i++ {
-		client.PushString(p, l, "message", time.Now().UnixMilli())
-	}
-	server.setModeNormal()
-	client.Flush()
-	serverStat := server.getPoolStat(p, l)
-	a.Greater(n, serverStat.Logs)
-	a.Less(0, serverStat.Logs)
-
-	// test client stat
-	clientStat := client.GetStats()["p__l"]
-	a.Equal(n-serverStat.Logs, int(clientStat.DroppedLogs))
-	a.Equal(serverStat.Logs, int(clientStat.SentLogs))
+	clientStat := client.GetStat()
+	a.Equal(n, int(clientStat.DroppedLogs))
+	a.Equal(0, int(clientStat.SentLogs))
+	a.Equal(3, int(clientStat.SentBatches))
 }
 
 func Test_DownSample(t *testing.T) {
@@ -237,13 +248,14 @@ func Test_DownSample(t *testing.T) {
 	for i := 0; i < n; i++ {
 		client.PushString(p, l, "message", time.Now().UnixMilli())
 	}
-	client.Flush()
+
+	client.Flush(true)
 	serverStat := server.getPoolStat(p, l)
 	a.Equal(int(downSampleRate*float64(n)), serverStat.Logs)
 
 	// test client stat
-	clientStat := client.GetStats()["p__l"]
-	a.Equal(n-serverStat.Logs, int(clientStat.DroppedLogs))
+	clientStat := client.GetStat()
+	a.Equal(n-serverStat.Logs, int(clientStat.DownSampledLogs))
 	a.Equal(serverStat.Logs, int(clientStat.SentLogs))
 }
 
@@ -265,20 +277,17 @@ func Test_MultiPool(t *testing.T) {
 		}
 	}
 
-	client.Flush()
+	client.Flush(true)
 	for i := 0; i < poolCount; i++ {
 		project := fmt.Sprintf("%s%d", p, i)
 		pool := fmt.Sprintf("%s%d", l, i)
 		serverStat := server.getPoolStat(project, pool)
-		a.Equal(3, serverStat.Requests)
-		a.Equal(3, serverStat.C200)
-		a.Equal(0, serverStat.C400)
-		a.Equal(0, serverStat.C500)
 		a.Equal(logsPerPool, serverStat.Logs)
 		a.Equal(logsPerPool, serverStat.Contents)
-
-		// test client stat
-		clientStat := client.GetStats()[fmt.Sprintf("%s__%s", project, pool)]
-		a.Equal(serverStat.Logs, int(clientStat.SentLogs))
 	}
+
+	// test client stat
+	clientStat := client.GetStat()
+	a.Equal(poolCount*logsPerPool, int(clientStat.SentLogs))
+	a.Equal(poolCount*logsPerPool/4096+1, int(clientStat.SentBatches))
 }

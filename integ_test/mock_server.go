@@ -22,6 +22,7 @@ type mockServer struct {
 
 type poolStat struct {
 	Requests int `json:"requests"`
+	Batches  int `json:"batches"`
 	Contents int `json:"contents"`
 	Logs     int `json:"logs"`
 	C200     int `json:"200"`
@@ -86,10 +87,6 @@ func (o *mockServer) getStat() (map[string]poolStat, error) {
 	} else {
 		return stats, nil
 	}
-}
-
-func (o *mockServer) setModeProjectOrLogPoolNotExist() {
-	_, _ = o.doRequest("/_set_mode?mode=" + klog.ProjectOrLogPoolNotExist)
 }
 
 func (o *mockServer) setModeInternalServerError() {
