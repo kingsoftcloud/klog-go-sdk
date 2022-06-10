@@ -39,14 +39,14 @@ func (o *Stat) addDroppedLogs(n int)        { atomic.AddInt64(&o.DroppedLogs, in
 func (o *Stat) addErroredLogs(n int)        { atomic.AddInt64(&o.ErroredLogs, int64(n)) }
 func (o *Stat) addFailedBatches(n int)      { atomic.AddInt64(&o.FailedBatches, int64(n)) }
 func (o *Stat) addFailedLogs(n int)         { atomic.AddInt64(&o.FailedLogs, int64(n)) }
-func (o *Stat) addLastLogs(n int)           { atomic.AddInt64(&o.LastLogs, int64(n)) }
+func (o *Stat) setLastError(e string)       { o.LastError = e }
+func (o *Stat) setLastLogs(n int)           { atomic.StoreInt64(&o.LastLogs, int64(n)) }
 func (o *Stat) setLastRetried(n int)        { atomic.StoreInt64(&o.LastRetried, int64(n)) }
+func (o *Stat) setLastRetriedAt(e string)   { o.LastRetriedAt = e }
+func (o *Stat) setLastSucceededAt(e string) { o.LastSucceededAt = e }
 func (o *Stat) addRetried(n int)            { atomic.AddInt64(&o.Retried, int64(n)) }
 func (o *Stat) addSentBatches(n int)        { atomic.AddInt64(&o.SentBatches, int64(n)) }
 func (o *Stat) addSentLogs(n int)           { atomic.AddInt64(&o.SentLogs, int64(n)) }
-func (o *Stat) setLastError(e string)       { o.LastError = e }
-func (o *Stat) setLastRetriedAt(e string)   { o.LastRetriedAt = e }
-func (o *Stat) setLastSucceededAt(e string) { o.LastSucceededAt = e }
 func (o *Stat) setStartedAt(e string)       { o.StartedAt = e }
 
 func (o *Stat) getCurrent() *Stat {
@@ -57,11 +57,15 @@ func (o *Stat) getCurrent() *Stat {
 		ErroredLogs:     atomic.LoadInt64(&o.ErroredLogs),
 		FailedBatches:   atomic.LoadInt64(&o.FailedBatches),
 		FailedLogs:      atomic.LoadInt64(&o.FailedLogs),
+		LastError:       o.LastError,
 		LastLogs:        atomic.LoadInt64(&o.LastLogs),
 		LastRetried:     atomic.LoadInt64(&o.LastRetried),
+		LastRetriedAt:   o.LastRetriedAt,
+		LastSucceededAt: o.LastSucceededAt,
 		Retried:         atomic.LoadInt64(&o.Retried),
 		SentBatches:     atomic.LoadInt64(&o.SentBatches),
 		SentLogs:        atomic.LoadInt64(&o.SentLogs),
+		StartedAt:       o.StartedAt,
 	}
 }
 
@@ -70,20 +74,20 @@ func (o *Stat) getDelta() *Stat {
 	defer o.lock.Unlock()
 	cur := o.getCurrent()
 	d := &Stat{
+		CurRetried:      cur.CurRetried,
 		DownSampledLogs: cur.DownSampledLogs - o.lastStat.DownSampledLogs,
 		DroppedLogs:     cur.DroppedLogs - o.lastStat.DroppedLogs,
 		ErroredLogs:     cur.ErroredLogs - o.lastStat.ErroredLogs,
 		FailedBatches:   cur.FailedBatches - o.lastStat.FailedBatches,
 		FailedLogs:      cur.FailedLogs - o.lastStat.FailedLogs,
+		LastError:       o.LastError,
 		LastLogs:        cur.LastLogs - o.lastStat.LastLogs,
 		LastRetried:     cur.LastRetried - o.lastStat.LastRetried,
+		LastRetriedAt:   o.LastRetriedAt,
+		LastSucceededAt: o.LastSucceededAt,
 		Retried:         cur.Retried - o.lastStat.Retried,
 		SentBatches:     cur.SentBatches - o.lastStat.SentBatches,
 		SentLogs:        cur.SentLogs - o.lastStat.SentLogs,
-		CurRetried:      cur.CurRetried,
-		LastError:       o.LastError,
-		LastRetriedAt:   o.LastRetriedAt,
-		LastSucceededAt: o.LastSucceededAt,
 		StartedAt:       o.StartedAt,
 	}
 	o.lastStat = cur

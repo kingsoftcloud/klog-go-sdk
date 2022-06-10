@@ -215,6 +215,7 @@ func (o *worker) worker(number int, ctx context.Context, cancel context.CancelFu
 				var code int
 				for {
 					o.stat.setCurRetried(retried)
+					o.stat.setLastLogs(count)
 
 					o.logger().Debugf("klog.worker[%d]: sending %d logs", number, count)
 
