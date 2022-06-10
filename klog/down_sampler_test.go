@@ -26,6 +26,7 @@ func TestDownSampler_Ok(t *testing.T) {
 	a.Equal(5, count(10, 0.5))
 	a.Equal(342, count(98765, 0.0034567))
 	a.Equal(777, count(1234, 0.63))
+	a.Equal(200000, count(2000000, 0.1))
 }
 
 func count(n int, rate float64) int {
