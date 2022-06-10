@@ -210,23 +210,16 @@ func (o *worker) worker(number int, ctx context.Context, cancel context.CancelFu
 				url := fmt.Sprintf("%s/PutLogsM?DropIfPoolNotExists=%s",
 					o.options.Endpoint, strconv.FormatBool(o.options.DropIfPoolNotExists))
 
-				// request
-				req, _ := http.NewRequest("POST", url, bytes.NewReader(data))
-				req.Header.Set("Content-Length", strconv.Itoa(len(data)))
-				req.Header.Set("Content-Type", "application/x-protobuf")
-				req.Header.Set("x-klog-api-version", o.options.AppName)
-				req.Header.Set("x-klog-signature-method", "hmac-sha1")
-				req.Header.Set("x-klog-compress-type", "lz4")
-
 				// loop for retry
 				var retried int
+				var code int
 				for {
 					o.stat.setCurRetried(retried)
 
 					o.logger().Debugf("klog.worker[%d]: sending %d logs", number, count)
 
-					if resMsg, err = o.send(req); err == nil {
-						if resMsg == nil || resMsg.ErrorCode == "" {
+					if code, resMsg, err = o.send(url, data); err == nil {
+						if code == 200 {
 							// 发送成功
 							o.stat.setLastSucceededAt(nowString())
 							o.stat.addSentBatches(1)
@@ -239,7 +232,11 @@ func (o *worker) worker(number int, ctx context.Context, cancel context.CancelFu
 							break
 						} else {
 							// 返回错误码
-							err = apierr.New(resMsg.ErrorCode, resMsg.ErrorMessage, nil)
+							if resMsg != nil && resMsg.ErrorCode != "" {
+								err = apierr.New(resMsg.ErrorCode, resMsg.ErrorMessage, nil)
+							} else {
+								err = apierr.New(HttpError, strconv.Itoa(code), nil)
+							}
 						}
 					}
 
@@ -283,31 +280,39 @@ func (o *worker) worker(number int, ctx context.Context, cancel context.CancelFu
 }
 
 // 发送请求
-func (o *worker) send(req *http.Request) (resMsg *responseMessage, err error) {
+func (o *worker) send(url string, data []byte) (code int, resMsg *responseMessage, err error) {
 	var resp *http.Response
 	var respData []byte
 	resMsg = new(responseMessage)
 
+	// request
+	req, _ := http.NewRequest("POST", url, bytes.NewReader(data))
+	req.Header.Set("Content-Length", strconv.Itoa(len(data)))
+	req.Header.Set("Content-Type", "application/x-protobuf")
+	req.Header.Set("x-klog-api-version", o.options.AppName)
+	req.Header.Set("x-klog-signature-method", "hmac-sha1")
+	req.Header.Set("x-klog-compress-type", "lz4")
 	req.Header.Set("Date", time.Now().UTC().Format(http.TimeFormat))
 	if err = signatureV2(req, o.options.Credentials); err != nil {
-		return nil, apierr.New(SignatureError, err.Error(), nil)
+		return 0, nil, apierr.New(SignatureError, err.Error(), nil)
 	}
 
 	if resp, err = o.options.HTTPClient.Do(req); err != nil {
-		return nil, apierr.New(HttpError, err.Error(), nil)
+		return 0, nil, apierr.New(HttpError, err.Error(), nil)
 	}
 
-	if resp.ContentLength > 0 {
+	code = resp.StatusCode
+	if resp.ContentLength != 0 {
 		defer resp.Body.Close()
 		if respData, err = ioutil.ReadAll(resp.Body); err != nil {
-			return resMsg, apierr.New(HttpError, fmt.Sprintf("reading response body error, code=%d, error=%s", resp.StatusCode, err.Error()), nil)
-		} else if err = json.Unmarshal(respData, &resMsg); err != nil {
-			return nil, apierr.New(HttpError, fmt.Sprintf("unmarshal response body error, code=%d, error=%s", resp.StatusCode, err.Error()), nil)
-		} else {
-			return resMsg, nil
+			return code, resMsg, apierr.New(HttpError, fmt.Sprintf("reading response body error, code=%d, error=%s", code, err.Error()), nil)
+		} else if len(respData) > 0 {
+			if err = json.Unmarshal(respData, &resMsg); err != nil {
+				return code, nil, apierr.New(HttpError, fmt.Sprintf("unmarshal response body error, code=%d, error=%s", code, err.Error()), nil)
+			}
 		}
 	}
-	return resMsg, nil
+	return code, resMsg, nil
 }
 
 func compressLz4(data []byte) ([]byte, error) {
