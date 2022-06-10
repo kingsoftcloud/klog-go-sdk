@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 )
@@ -25,10 +26,10 @@ type worker struct {
 	buf             *LogGroupList
 	bufSize         int
 	bufLogCount     int
+	curBatches      int32
 	lastPushQueueAt time.Time
 	stat            *Stat
 	ch              chan *event
-	ack             chan interface{}
 	stopped         bool
 	wg              *sync.WaitGroup
 	ctx             context.Context
@@ -37,7 +38,6 @@ type worker struct {
 
 type event struct {
 	logGroupList *LogGroupList
-	needAck      bool
 }
 
 func newWorker(options *ClientOptions, stat *Stat) *worker {
@@ -48,7 +48,6 @@ func newWorker(options *ClientOptions, stat *Stat) *worker {
 		buf:     new(LogGroupList),
 		stat:    stat,
 		ch:      make(chan *event),
-		ack:     make(chan interface{}),
 		wg:      new(sync.WaitGroup),
 		ctx:     ctx,
 		cancel:  cancel,
@@ -143,20 +142,25 @@ func (o *worker) addBuf(projectName, logPoolName string, log *Log, size int) {
 }
 
 func (o *worker) pushQueue(needAck bool) {
-	if o.bufSize == 0 {
-		return
+	if o.bufSize > 0 {
+		atomic.AddInt32(&o.curBatches, 1)
+
+		o.lastPushQueueAt = time.Now()
+		o.ch <- &event{
+			logGroupList: o.buf,
+		}
+		o.buf = new(LogGroupList)
+		o.bufSize = 0
+		o.bufLogCount = 0
 	}
-	o.lastPushQueueAt = time.Now()
-	o.ch <- &event{
-		logGroupList: o.buf,
-		needAck:      needAck,
-	}
-	o.buf = new(LogGroupList)
-	o.bufSize = 0
-	o.bufLogCount = 0
 
 	if needAck {
-		<-o.ack
+		for {
+			if atomic.LoadInt32(&o.curBatches) == 0 {
+				return
+			}
+			time.Sleep(time.Duration(1) * time.Millisecond)
+		}
 	}
 	return
 }
@@ -192,7 +196,6 @@ func (o *worker) worker(number int, ctx context.Context, cancel context.CancelFu
 			o.logger().Infof("klog.worker[%d]: cancel received", number)
 			return
 		case event := <-o.ch:
-			needAck := event.needAck
 			count := 0
 			for i := range event.logGroupList.LogGroupList {
 				count += len(event.logGroupList.LogGroupList[i].Logs)
@@ -265,6 +268,7 @@ func (o *worker) worker(number int, ctx context.Context, cancel context.CancelFu
 					case <-ctx.Done():
 						// 收到停止信号
 						o.logger().Infof("klog.worker[%d]: cancel received, stop retry", number)
+						atomic.AddInt32(&o.curBatches, -1)
 						return
 					}
 				}
@@ -273,9 +277,7 @@ func (o *worker) worker(number int, ctx context.Context, cancel context.CancelFu
 				o.stat.addFailedLogs(count)
 				o.logger().Errorf("klog.worker[%d]: proto.Marshal error: %s", number, err.Error())
 			}
-			if needAck {
-				o.ack <- struct{}{}
-			}
+			atomic.AddInt32(&o.curBatches, -1)
 		}
 	}
 }
