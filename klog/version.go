@@ -1,5 +1,5 @@
 package klog
 
 const (
-	SDKVersion = "0.4-go-gitee"
+	SDKVersion = "0.5-go-gitee"
 )
