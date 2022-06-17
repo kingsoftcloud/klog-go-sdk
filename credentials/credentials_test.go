@@ -4,7 +4,6 @@ import (
 	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
 	"testing"
 
-	"github.com/ks3sdklib/aws-sdk-go/aws/awserr"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -43,7 +42,7 @@ func TestCredentialsGetWithError(t *testing.T) {
 	c := NewCredentials(&stubProvider{err: apierr.New("provider error", "", nil), expired: true})
 
 	_, err := c.Get()
-	assert.Equal(t, "provider error", err.(awserr.Error).Code(), "Expected provider error")
+	assert.Equal(t, "provider error", err.(*apierr.BaseError).Code(), "Expected provider error")
 }
 
 func TestCredentialsExpire(t *testing.T) {
