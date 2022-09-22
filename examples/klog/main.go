@@ -32,7 +32,7 @@ func main() {
 		Value: "value3",
 	})
 	client.Push(projectName, logPoolName, pbLog)
-	//time.Sleep(time.Duration(10) * time.Second)
+	// time.Sleep(time.Duration(10) * time.Second)
 
 	client.Flush(true)
 
