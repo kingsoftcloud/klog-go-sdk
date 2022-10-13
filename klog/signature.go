@@ -60,7 +60,11 @@ func signatureV2(req *http.Request, cred *credentials.Credentials) error {
 	return nil
 }
 
-func signatureV4(cred *credentials.Credentials, region, service string, r *http.Request, body io.ReadSeeker) error {
+func signatureV4(cred *credentials.Credentials, region string, r *http.Request, body io.ReadSeeker) error {
+	return signatureV4WithService(cred, region, "klog", r, body)
+}
+
+func signatureV4WithService(cred *credentials.Credentials, region, service string, r *http.Request, body io.ReadSeeker) error {
 	var bodyBak = r.Body
 	var headerBak = r.Header.Clone()
 	for k, v := range r.Header {

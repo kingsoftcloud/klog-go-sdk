@@ -1,6 +1,7 @@
 package klog
 
 type Client struct {
+	*adminClient
 	options *ClientOptions
 	worker  *worker
 	stat    *Stat
@@ -10,9 +11,10 @@ func NewClient(options *ClientOptions) *Client {
 	options.init()
 	stat := newStat()
 	return &Client{
-		options: options,
-		stat:    stat,
-		worker:  newWorker(options, stat),
+		options:     options,
+		stat:        stat,
+		worker:      newWorker(options, stat),
+		adminClient: newAdminClient(options, stat),
 	}
 }
 
