@@ -26,7 +26,7 @@ func TestSignatureV4(t *testing.T) {
 	var ak = "AKLThvkToVyFR5y7CmcELNiKsA"
 	var sk = "OC1Zn9Vf0eInm7/tQ1NqZslSFnsSFPkQeKDvIsuvY7s+eO9+ySrYySV5mtOE76ZqxQ=="
 	sc := credentials.NewStaticCredentials(ak, sk, "")
-	if err := signatureV4(sc, "inner", "klog", req, r); err != nil {
+	if err := signatureV4(sc, "inner", req, r); err != nil {
 		t.Fatalf(err.Error())
 	}
 	for k, v := range req.Header {

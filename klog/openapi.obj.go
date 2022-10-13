@@ -1,0 +1,122 @@
+package klog
+
+import (
+	"fmt"
+)
+
+type nameInfo struct {
+	ProjectName string
+	LogPoolName string
+}
+
+type pageInfo struct {
+	Page int
+	Size int
+}
+
+func (p *pageInfo) validatePageSize() error {
+	if p.Page < 0 || p.Size < 0 {
+		return fmt.Errorf("page or size argument can't less than 0")
+	}
+	return nil
+}
+
+type timeRangeInfo struct {
+	From int64
+	To   int64
+}
+
+type LogInfoReq struct {
+	*nameInfo
+	*timeRangeInfo
+	Query    string
+	HitsOpen bool
+	Interval int64
+}
+
+func NewLogInfoReq(projectName string, logPoolName string, from int64, to int64, query string) *LogInfoReq {
+	return &LogInfoReq{
+		nameInfo: &nameInfo{
+			ProjectName: projectName,
+			LogPoolName: logPoolName,
+		},
+		timeRangeInfo: &timeRangeInfo{
+			From: from,
+			To:   to,
+		}, Query: query,
+	}
+}
+
+type ProjectInfo struct {
+	ProjectName    string
+	IamProjectId   int64
+	IamProjectName string
+	Region         string
+	CreateTime     string
+}
+
+type LogPoolInfo struct {
+	*nameInfo
+}
+
+type TagInfo struct {
+	TagId    int
+	TagKey   string
+	TagValue string
+}
+
+type ListProjectReq struct {
+	*pageInfo
+	*nameInfo
+	*TagInfo
+}
+
+func NewListProjectReq(page, size int) *ListProjectReq {
+	return &ListProjectReq{pageInfo: &pageInfo{Page: page, Size: size}}
+}
+
+type ListLogPoolReq struct {
+	*pageInfo
+	*nameInfo
+	*TagInfo
+}
+
+type ErrorResp struct {
+	ErrorCode    string
+	ErrorMessage string
+}
+
+func (o *ErrorResp) HasError() bool {
+	return o.ErrorCode != "" || o.ErrorMessage != ""
+}
+
+type LogInfoResp struct {
+	ErrorResp
+	Total     int64
+	Count     int64
+	HasSql    bool
+	Logs      []map[string]interface{}
+	Keys      []string
+	Histogram []*LogHistogram
+	KeyValues map[string][]interface{}
+}
+
+type LogHistogram struct {
+	Key      string
+	LogCount int64
+}
+
+type ListProjectResp struct {
+	ErrorResp
+	Total    int64
+	Count    int64
+	Projects []*ProjectInfo
+}
+
+type ListLogPoolResp struct {
+	ErrorResp
+	*nameInfo
+	Total    int64
+	Count    int64
+	LogPools []*LogPoolInfo
+}
