@@ -3,8 +3,11 @@ package klog
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"gitee.com/klogsdk/klog-go-sdk/credentials"
+	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
+	"io"
 	"io/ioutil"
 	"net/http"
 	"strings"
@@ -24,14 +27,11 @@ func newAdminClient(opts *ClientOptions, stat *Stat) *adminClient {
 func (o *adminClient) GetLogs(logInfoReq *LogInfoReq) (*LogInfoResp, error) {
 	var api = "/GetLogs"
 	if logInfoReq == nil {
-		return nil, fmt.Errorf("adminClient.GetLogs request args can't be nil")
-	}
-	bsP, err := o.do(api, http.MethodPost, logInfoReq)
-	if err != nil {
-		return nil, err
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "LogInfoReq is nil", nil)
 	}
 	var res = new(LogInfoResp)
-	if err = json.Unmarshal(*bsP, res); err != nil {
+	err := o.do(api, http.MethodPost, logInfoReq, res)
+	if err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -39,12 +39,12 @@ func (o *adminClient) GetLogs(logInfoReq *LogInfoReq) (*LogInfoResp, error) {
 
 func (o *adminClient) ListProjects(listProjReq *ListProjectReq) (*ListProjectResp, error) {
 	var api = "/ListProjects"
-	bsP, err := o.do(api, http.MethodPost, listProjReq)
-	if err != nil {
-		return nil, err
+	if listProjReq == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ListProjReq is nil", nil)
 	}
 	var res = new(ListProjectResp)
-	if err = json.Unmarshal(*bsP, res); err != nil {
+	err := o.do(api, http.MethodPost, listProjReq, res)
+	if err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -52,27 +52,41 @@ func (o *adminClient) ListProjects(listProjReq *ListProjectReq) (*ListProjectRes
 
 func (o *adminClient) ListLogPools(listLogPoolReq *ListLogPoolReq) (*ListLogPoolResp, error) {
 	var api = "/ListLogPools"
-	bsP, err := o.do(api, http.MethodPost, listLogPoolReq)
-	if err != nil {
-		return nil, err
+	if listLogPoolReq == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "listLogPoolReq is nil", nil)
 	}
 	var res = new(ListLogPoolResp)
-	if err = json.Unmarshal(*bsP, res); err != nil {
+	err := o.do(api, http.MethodPost, listLogPoolReq, res)
+	if err != nil {
 		return nil, err
 	}
 	return res, nil
 }
 
-func (o *adminClient) do(api, method string, body interface{}) (*[]byte, error) {
+func (o *adminClient) GetUserStatus() (*UserInfoResp, error) {
+	var api = "/GetUserStatus"
+	var res = new(UserInfoResp)
+	if err := o.do(api, http.MethodPost, nil, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) do(api, method string, body interface{}, res interface{}) error {
 	req, err := o.newPostReq(api, body)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	bsP, err := o.retryDoReq(req)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return bsP, err
+	if err = json.Unmarshal(*bsP, res); err != nil {
+		return err
+	}
+	iReq := res.(IRequestId)
+	iReq.SetRequestId(req.Header.Get(HeaderRequestId))
+	return nil
 }
 
 func (o *adminClient) newPostReq(api string, body interface{}) (*http.Request, error) {
@@ -85,36 +99,36 @@ func (o *adminClient) newReq(method, api string, body interface{}) (*http.Reques
 		return nil, err
 	}
 
-	var reader *bytes.Reader
-	if body != nil {
-		reader = bytes.NewReader(b)
-	}
+	reader := bytes.NewReader(b)
 
 	req, err := http.NewRequest(strings.ToUpper(method), o.opts.Endpoint+api, reader)
 	if err != nil {
-		return nil, err
+		return nil, apierr.New(InvalidRequest, fmt.Sprintf("make request error=%s", err.Error()), err)
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-KSC-REQUEST-ID", newUUID().String())
+	req.Header.Set(HeaderRequestId, newUUID().String())
 
 	if err = signatureV4(o.cred(), "inner", req, reader); err != nil {
-		return nil, err
+		return nil, apierr.New(SignatureError, err.Error(), err)
 	}
 	return req, nil
 }
 
 func (o *adminClient) doReq(req *http.Request) (*[]byte, error) {
-	requestId := req.Header.Get("X-KSC-REQUEST-ID")
+	requestId := req.Header.Get(HeaderRequestId)
 	o.logger().Debugf("adminClient.doReq do api:[%s] requestId:[%s]", req.URL.RequestURI(), requestId)
 	resp, err := o.opts.HTTPClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, apierr.New(HttpError, err.Error(), err)
 	}
 	defer resp.Body.Close()
 	bs, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
-		return nil, err
+		if errors.Is(err, io.EOF) {
+			return &[]byte{}, nil
+		}
+		return nil, apierr.New(HttpError, fmt.Sprintf("read response from:[%s] error=%s", req.URL.RequestURI(), err.Error()), err)
 	}
 	return &bs, nil
 }

@@ -4,6 +4,11 @@ import (
 	"fmt"
 )
 
+type IRequestId interface {
+	GetRequestId() string
+	SetRequestId(requestId string)
+}
+
 type nameInfo struct {
 	ProjectName string
 	LogPoolName string
@@ -84,6 +89,15 @@ type ListLogPoolReq struct {
 type ErrorResp struct {
 	ErrorCode    string
 	ErrorMessage string
+	requestId    string
+}
+
+func (o *ErrorResp) GetRequestId() string {
+	return o.requestId
+}
+
+func (o *ErrorResp) SetRequestId(requestId string) {
+	o.requestId = requestId
 }
 
 func (o *ErrorResp) HasError() bool {
@@ -116,7 +130,14 @@ type ListProjectResp struct {
 type ListLogPoolResp struct {
 	ErrorResp
 	*nameInfo
-	Total    int64
-	Count    int64
-	LogPools []*LogPoolInfo
+	Total     int64
+	Count     int64
+	LogPools  []*LogPoolInfo
+	requestId string
+}
+
+type UserInfoResp struct {
+	ErrorResp
+	UserId     string
+	UserStatus int
 }
