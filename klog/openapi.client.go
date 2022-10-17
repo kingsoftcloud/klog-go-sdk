@@ -82,7 +82,7 @@ func (o *adminClient) do(api, method string, body interface{}, res interface{}) 
 		return err
 	}
 	if err = json.Unmarshal(*bsP, res); err != nil {
-		return err
+		return apierr.New(JsonUnMarshalError, err.Error(), err)
 	}
 	iReq := res.(iRequestId)
 	iReq.SetRequestId(req.Header.Get(HeaderRequestId))
@@ -98,7 +98,7 @@ func (o *adminClient) newPostReq(api string, body interface{}) (*http.Request, e
 func (o *adminClient) newReq(method, api string, body interface{}) (*http.Request, error) {
 	b, err := json.Marshal(body)
 	if err != nil {
-		return nil, err
+		return nil, apierr.New(JsonMarshalError, err.Error(), err)
 	}
 
 	reader := bytes.NewReader(b)
