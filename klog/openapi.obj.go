@@ -4,9 +4,14 @@ import (
 	"fmt"
 )
 
-type IRequestId interface {
+type iRequestId interface {
 	GetRequestId() string
 	SetRequestId(requestId string)
+}
+
+type iStatusCode interface {
+	GetStatusCode() int
+	SetStatusCode(int)
 }
 
 type nameInfo struct {
@@ -90,10 +95,19 @@ type ErrorResp struct {
 	ErrorCode    string
 	ErrorMessage string
 	requestId    string
+	statusCode   int
 }
 
 func (o *ErrorResp) GetRequestId() string {
 	return o.requestId
+}
+
+func (o *ErrorResp) GetStatusCode() int {
+	return o.statusCode
+}
+
+func (o *ErrorResp) SetStatusCode(statusCode int) {
+	o.statusCode = statusCode
 }
 
 func (o *ErrorResp) SetRequestId(requestId string) {

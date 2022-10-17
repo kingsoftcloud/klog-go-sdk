@@ -77,15 +77,17 @@ func (o *adminClient) do(api, method string, body interface{}, res interface{}) 
 	if err != nil {
 		return err
 	}
-	bsP, err := o.retryDoReq(req)
+	bsP, sc, err := o.retryDoReq(req)
 	if err != nil {
 		return err
 	}
 	if err = json.Unmarshal(*bsP, res); err != nil {
 		return err
 	}
-	iReq := res.(IRequestId)
+	iReq := res.(iRequestId)
 	iReq.SetRequestId(req.Header.Get(HeaderRequestId))
+	iStatus := res.(iStatusCode)
+	iStatus.SetStatusCode(sc)
 	return nil
 }
 
@@ -115,33 +117,34 @@ func (o *adminClient) newReq(method, api string, body interface{}) (*http.Reques
 	return req, nil
 }
 
-func (o *adminClient) doReq(req *http.Request) (*[]byte, error) {
+func (o *adminClient) doReq(req *http.Request) (*[]byte, int, error) {
 	requestId := req.Header.Get(HeaderRequestId)
 	o.logger().Debugf("adminClient.doReq do api:[%s] requestId:[%s]", req.URL.RequestURI(), requestId)
 	resp, err := o.opts.HTTPClient.Do(req)
 	if err != nil {
-		return nil, apierr.New(HttpError, err.Error(), err)
+		return nil, -1, apierr.New(HttpError, err.Error(), err)
 	}
 	defer resp.Body.Close()
 	bs, err := ioutil.ReadAll(resp.Body)
 	if err != nil {
 		if errors.Is(err, io.EOF) {
-			return &[]byte{}, nil
+			return &[]byte{}, resp.StatusCode, nil
 		}
-		return nil, apierr.New(HttpError, fmt.Sprintf("read response from:[%s] error=%s", req.URL.RequestURI(), err.Error()), err)
+		return nil, -1, apierr.New(HttpError, fmt.Sprintf("read response from:[%s] error=%s", req.URL.RequestURI(), err.Error()), err)
 	}
-	return &bs, nil
+	return &bs, resp.StatusCode, nil
 }
 
-func (o *adminClient) retryDoReq(req *http.Request) (*[]byte, error) {
+func (o *adminClient) retryDoReq(req *http.Request) (*[]byte, int, error) {
 	var res *[]byte
 	var err error
+	var sc = -1
 	var retryTimes = 0
 	for true {
 		if retryTimes > o.opts.MaxRetries {
 			break
 		}
-		res, err = o.doReq(req)
+		res, sc, err = o.doReq(req)
 		if err == nil {
 			break
 		}
@@ -150,7 +153,7 @@ func (o *adminClient) retryDoReq(req *http.Request) (*[]byte, error) {
 		o.stat.setLastRetried(retryTimes)
 		time.Sleep(time.Duration(retryTimes*100) * time.Millisecond)
 	}
-	return res, err
+	return res, sc, err
 }
 
 func (o *adminClient) logger() Logger {
