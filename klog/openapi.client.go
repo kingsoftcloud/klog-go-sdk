@@ -145,7 +145,7 @@ func (o *adminClient) doReq(req *http.Request) (*[]byte, int, error) {
 		if errors.Is(err, io.EOF) {
 			return &[]byte{}, resp.StatusCode, nil
 		}
-		return nil, SDKInternalErrorStatusCode, apierr.New(HttpError, fmt.Sprintf("read response from:[%s] error=%s", req.URL.RequestURI(), err.Error()), err)
+		return nil, resp.StatusCode, apierr.New(HttpError, fmt.Sprintf("read response from:[%s] error=%s", req.URL.RequestURI(), err.Error()), err)
 	}
 	return &bs, resp.StatusCode, nil
 }

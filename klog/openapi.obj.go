@@ -19,10 +19,6 @@ type IKLogError interface {
 	GetErrorResp() ErrorResp
 }
 
-type KLogErrorChecker interface {
-	HasError() bool
-}
-
 type nameInfo struct {
 	ProjectName string
 	LogPoolName string
@@ -110,16 +106,16 @@ type openAPIErrorResp struct {
 }
 
 func (o *openAPIErrorResp) convert2KlogResp() ErrorResp {
-	return ErrorResp{ErrorCode: o.Error.Code, ErrorMessage: o.Error.Message, requestId: o.RequestId}
+	return ErrorResp{ErrorCode: &o.Error.Code, ErrorMessage: &o.Error.Message, requestId: o.RequestId}
 }
 
 func (o *openAPIErrorResp) hasError() bool {
-	return o.Error.Code != ""
+	return o.Error.Code != "" || o.Error.Message != ""
 }
 
 type ErrorResp struct {
-	ErrorCode    string
-	ErrorMessage string
+	ErrorCode    *string `json:"ErrorCode,omitempty"`
+	ErrorMessage *string `json:"ErrorMessage,omitempty"`
 	requestId    string
 	statusCode   int
 }
@@ -149,7 +145,11 @@ func (o *ErrorResp) SetRequestId(requestId string) {
 }
 
 func (o *ErrorResp) HasError() bool {
-	return o.ErrorCode != "" || o.ErrorMessage != ""
+	if o.ErrorCode == nil || o.ErrorMessage == nil {
+		return false
+	} else {
+		return *o.ErrorCode != "" || *o.ErrorMessage != ""
+	}
 }
 
 type LogInfoResp struct {

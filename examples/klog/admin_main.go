@@ -8,7 +8,7 @@ import (
 )
 
 func main() {
-	var ak = "AKLThvkToVyFR5y7CmcELNiKsA"
+	var ak = "asd"
 	var sk = "OC1Zn9Vf0eInm7/tQ1NqZslSFnsSFPkQeKDvIsuvY7s+eO9+ySrYySV5mtOE76ZqxQ=="
 	// var st = "sessionToken can be null if you don't use role accesskey"
 	var st = ""
@@ -24,7 +24,7 @@ func main() {
 		log.Fatal(err)
 	}
 	if userResp.HasError() {
-		log.Println(userResp.ErrorCode)
+		log.Println(*userResp.ErrorCode)
 	} else {
 		log.Printf("%+v", userResp)
 	}
