@@ -35,5 +35,7 @@ const (
 )
 
 const (
-	HeaderRequestId = "X-KSC-REQUEST-ID"
+	HeaderRequestId            = "X-KSC-REQUEST-ID"
+	OpenAPIVersion             = "2020-07-31"
+	SDKInternalErrorStatusCode = -1
 )

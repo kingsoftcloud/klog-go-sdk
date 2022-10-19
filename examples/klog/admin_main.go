@@ -14,7 +14,7 @@ func main() {
 	var st = ""
 	c := klog.NewClient(&klog.ClientOptions{
 		Credentials: credentials.NewStaticCredentials(ak, sk, st),
-		Endpoint:    "http://127.0.0.1:8081",
+		Endpoint:    "http://klog.api.ksyun.com",
 		LogLevel:    klog.LevelDebug,
 		HTTPClient:  http.DefaultClient,
 	})

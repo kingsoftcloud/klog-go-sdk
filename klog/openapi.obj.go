@@ -6,12 +6,21 @@ import (
 
 type iRequestId interface {
 	GetRequestId() string
-	SetRequestId(requestId string)
+	SetRequestId(string)
 }
 
 type iStatusCode interface {
 	GetStatusCode() int
 	SetStatusCode(int)
+}
+
+type IKLogError interface {
+	SetErrorResp(ErrorResp)
+	GetErrorResp() ErrorResp
+}
+
+type KLogErrorChecker interface {
+	HasError() bool
 }
 
 type nameInfo struct {
@@ -91,11 +100,36 @@ type ListLogPoolReq struct {
 	*TagInfo
 }
 
+type openAPIErrorResp struct {
+	RequestId string
+	Error     struct {
+		Code    string
+		Message string
+		Type    string
+	}
+}
+
+func (o *openAPIErrorResp) convert2KlogResp() ErrorResp {
+	return ErrorResp{ErrorCode: o.Error.Code, ErrorMessage: o.Error.Message, requestId: o.RequestId}
+}
+
+func (o *openAPIErrorResp) hasError() bool {
+	return o.Error.Code != ""
+}
+
 type ErrorResp struct {
 	ErrorCode    string
 	ErrorMessage string
 	requestId    string
 	statusCode   int
+}
+
+func (o *ErrorResp) GetErrorResp() ErrorResp {
+	return *o
+}
+
+func (o *ErrorResp) SetErrorResp(resp ErrorResp) {
+	*o = resp
 }
 
 func (o *ErrorResp) GetRequestId() string {

@@ -30,8 +30,7 @@ func (o *adminClient) GetLogs(logInfoReq *LogInfoReq) (*LogInfoResp, error) {
 		return nil, apierr.New(RequestOpenAPIBodyInvalid, "LogInfoReq is nil", nil)
 	}
 	var res = new(LogInfoResp)
-	err := o.do(api, http.MethodPost, logInfoReq, res)
-	if err != nil {
+	if err := o.do(api, http.MethodPost, logInfoReq, res); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -43,8 +42,7 @@ func (o *adminClient) ListProjects(listProjReq *ListProjectReq) (*ListProjectRes
 		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ListProjReq is nil", nil)
 	}
 	var res = new(ListProjectResp)
-	err := o.do(api, http.MethodPost, listProjReq, res)
-	if err != nil {
+	if err := o.do(api, http.MethodPost, listProjReq, res); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -56,8 +54,7 @@ func (o *adminClient) ListLogPools(listLogPoolReq *ListLogPoolReq) (*ListLogPool
 		return nil, apierr.New(RequestOpenAPIBodyInvalid, "listLogPoolReq is nil", nil)
 	}
 	var res = new(ListLogPoolResp)
-	err := o.do(api, http.MethodPost, listLogPoolReq, res)
-	if err != nil {
+	if err := o.do(api, http.MethodPost, listLogPoolReq, res); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -81,13 +78,28 @@ func (o *adminClient) do(api, method string, body interface{}, res interface{}) 
 	if err != nil {
 		return err
 	}
+
+	defer func() {
+		iReq := res.(iRequestId)
+		iReq.SetRequestId(req.Header.Get(HeaderRequestId))
+		iStatus := res.(iStatusCode)
+		iStatus.SetStatusCode(sc)
+	}()
+
+	if isKOPUrl(req.URL.Host) {
+		oer := new(openAPIErrorResp)
+		if err = json.Unmarshal(*bsP, oer); err != nil {
+			return apierr.New(JsonUnMarshalError, err.Error(), err)
+		}
+		if oer.hasError() {
+			errorSetter := res.(IKLogError)
+			errorSetter.SetErrorResp(oer.convert2KlogResp())
+			return nil
+		}
+	}
 	if err = json.Unmarshal(*bsP, res); err != nil {
 		return apierr.New(JsonUnMarshalError, err.Error(), err)
 	}
-	iReq := res.(iRequestId)
-	iReq.SetRequestId(req.Header.Get(HeaderRequestId))
-	iStatus := res.(iStatusCode)
-	iStatus.SetStatusCode(sc)
 	return nil
 }
 
@@ -100,16 +112,19 @@ func (o *adminClient) newReq(method, api string, body interface{}) (*http.Reques
 	if err != nil {
 		return nil, apierr.New(JsonMarshalError, err.Error(), err)
 	}
+	var reader = new(bytes.Reader)
+	if body != nil {
+		reader = bytes.NewReader(b)
+	}
 
-	reader := bytes.NewReader(b)
-
-	req, err := http.NewRequest(strings.ToUpper(method), o.opts.Endpoint+api, reader)
+	req, err := http.NewRequest(strings.ToUpper(method), makeApiEndPoint(o.opts.Endpoint, api), reader)
 	if err != nil {
 		return nil, apierr.New(InvalidRequest, fmt.Sprintf("make request error=%s", err.Error()), err)
 	}
 
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set(HeaderRequestId, newUUID().String())
+	req.Header.Set("Accept", "application/json")
 
 	if err = signatureV4(o.cred(), "inner", req, reader); err != nil {
 		return nil, apierr.New(SignatureError, err.Error(), err)
@@ -122,7 +137,7 @@ func (o *adminClient) doReq(req *http.Request) (*[]byte, int, error) {
 	o.logger().Debugf("adminClient.doReq do api:[%s] requestId:[%s]", req.URL.RequestURI(), requestId)
 	resp, err := o.opts.HTTPClient.Do(req)
 	if err != nil {
-		return nil, -1, apierr.New(HttpError, err.Error(), err)
+		return nil, SDKInternalErrorStatusCode, apierr.New(HttpError, err.Error(), err)
 	}
 	defer resp.Body.Close()
 	bs, err := ioutil.ReadAll(resp.Body)
@@ -130,7 +145,7 @@ func (o *adminClient) doReq(req *http.Request) (*[]byte, int, error) {
 		if errors.Is(err, io.EOF) {
 			return &[]byte{}, resp.StatusCode, nil
 		}
-		return nil, -1, apierr.New(HttpError, fmt.Sprintf("read response from:[%s] error=%s", req.URL.RequestURI(), err.Error()), err)
+		return nil, SDKInternalErrorStatusCode, apierr.New(HttpError, fmt.Sprintf("read response from:[%s] error=%s", req.URL.RequestURI(), err.Error()), err)
 	}
 	return &bs, resp.StatusCode, nil
 }
@@ -138,7 +153,7 @@ func (o *adminClient) doReq(req *http.Request) (*[]byte, int, error) {
 func (o *adminClient) retryDoReq(req *http.Request) (*[]byte, int, error) {
 	var res *[]byte
 	var err error
-	var sc = -1
+	var sc = SDKInternalErrorStatusCode
 	var retryTimes = 0
 	for true {
 		if retryTimes > o.opts.MaxRetries {
@@ -162,4 +177,16 @@ func (o *adminClient) logger() Logger {
 
 func (o *adminClient) cred() *credentials.Credentials {
 	return o.opts.Credentials
+}
+
+func makeApiEndPoint(u, api string) string {
+	// 简单方案
+	if isKOPUrl(u) {
+		return fmt.Sprintf("%s?Action=%s&Version=%s", u, api[1:], OpenAPIVersion)
+	}
+	return u + api
+}
+
+func isKOPUrl(u string) bool {
+	return strings.Contains(u, "api")
 }
