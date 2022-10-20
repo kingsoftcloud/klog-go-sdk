@@ -19,31 +19,31 @@ type IKLogError interface {
 	GetErrorResp() ErrorResp
 }
 
-type nameInfo struct {
-	ProjectName string
-	LogPoolName string
+type NameInfo struct {
+	ProjectName string `json:"projectName,omitempty"`
+	LogPoolName string `json:"LogPoolName,omitempty"`
 }
 
-type pageInfo struct {
+type PageInfo struct {
 	Page int
 	Size int
 }
 
-func (p *pageInfo) validatePageSize() error {
+func (p *PageInfo) validatePageSize() error {
 	if p.Page < 0 || p.Size < 0 {
 		return fmt.Errorf("page or size argument can't less than 0")
 	}
 	return nil
 }
 
-type timeRangeInfo struct {
+type TimeRangeInfo struct {
 	From int64
 	To   int64
 }
 
 type LogInfoReq struct {
-	*nameInfo
-	*timeRangeInfo
+	*NameInfo
+	*TimeRangeInfo
 	Query    string
 	HitsOpen bool
 	Interval int64
@@ -51,11 +51,11 @@ type LogInfoReq struct {
 
 func NewLogInfoReq(projectName string, logPoolName string, from int64, to int64, query string) *LogInfoReq {
 	return &LogInfoReq{
-		nameInfo: &nameInfo{
+		NameInfo: &NameInfo{
 			ProjectName: projectName,
 			LogPoolName: logPoolName,
 		},
-		timeRangeInfo: &timeRangeInfo{
+		TimeRangeInfo: &TimeRangeInfo{
 			From: from,
 			To:   to,
 		}, Query: query,
@@ -71,7 +71,9 @@ type ProjectInfo struct {
 }
 
 type LogPoolInfo struct {
-	*nameInfo
+	*NameInfo
+	Description string
+	CreateTime  string
 }
 
 type TagInfo struct {
@@ -81,18 +83,18 @@ type TagInfo struct {
 }
 
 type ListProjectReq struct {
-	*pageInfo
-	*nameInfo
+	*PageInfo
+	*NameInfo
 	*TagInfo
 }
 
 func NewListProjectReq(page, size int) *ListProjectReq {
-	return &ListProjectReq{pageInfo: &pageInfo{Page: page, Size: size}}
+	return &ListProjectReq{PageInfo: &PageInfo{Page: page, Size: size}}
 }
 
 type ListLogPoolReq struct {
-	*pageInfo
-	*nameInfo
+	*PageInfo
+	*NameInfo
 	*TagInfo
 }
 
@@ -106,7 +108,7 @@ type openAPIErrorResp struct {
 }
 
 func (o *openAPIErrorResp) convert2KlogResp() ErrorResp {
-	return ErrorResp{ErrorCode: &o.Error.Code, ErrorMessage: &o.Error.Message, requestId: o.RequestId}
+	return ErrorResp{ErrorCode: o.Error.Code, ErrorMessage: o.Error.Message, requestId: o.RequestId}
 }
 
 func (o *openAPIErrorResp) hasError() bool {
@@ -114,8 +116,8 @@ func (o *openAPIErrorResp) hasError() bool {
 }
 
 type ErrorResp struct {
-	ErrorCode    *string `json:"ErrorCode,omitempty"`
-	ErrorMessage *string `json:"ErrorMessage,omitempty"`
+	ErrorCode    string `json:"ErrorCode,omitempty"`
+	ErrorMessage string `json:"ErrorMessage,omitempty"`
 	requestId    string
 	statusCode   int
 }
@@ -128,11 +130,11 @@ func (o *ErrorResp) SetErrorResp(resp ErrorResp) {
 	*o = resp
 }
 
-func (o *ErrorResp) GetRequestId() string {
+func (o ErrorResp) GetRequestId() string {
 	return o.requestId
 }
 
-func (o *ErrorResp) GetStatusCode() int {
+func (o ErrorResp) GetStatusCode() int {
 	return o.statusCode
 }
 
@@ -145,11 +147,7 @@ func (o *ErrorResp) SetRequestId(requestId string) {
 }
 
 func (o *ErrorResp) HasError() bool {
-	if o.ErrorCode == nil || o.ErrorMessage == nil {
-		return false
-	} else {
-		return *o.ErrorCode != "" || *o.ErrorMessage != ""
-	}
+	return o.ErrorCode != "" || o.ErrorMessage != ""
 }
 
 type LogInfoResp struct {
@@ -177,7 +175,7 @@ type ListProjectResp struct {
 
 type ListLogPoolResp struct {
 	ErrorResp
-	*nameInfo
+	*NameInfo
 	Total     int64
 	Count     int64
 	LogPools  []*LogPoolInfo

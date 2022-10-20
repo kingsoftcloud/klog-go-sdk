@@ -125,6 +125,10 @@ func (o *adminClient) newReq(method, api string, body interface{}) (*http.Reques
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set(HeaderRequestId, newUUID().String())
 	req.Header.Set("Accept", "application/json")
+	if isKOPUrl(req.URL.Host) {
+		// 无论值是多少，只要有这个请求头则会对请求体做 sha256
+		req.Header.Set("Content-MD5", "1")
+	}
 
 	if err = signatureV4(o.cred(), "inner", req, reader); err != nil {
 		return nil, apierr.New(SignatureError, err.Error(), err)

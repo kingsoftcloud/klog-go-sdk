@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"gitee.com/klogsdk/klog-go-sdk/credentials"
 	"gitee.com/klogsdk/klog-go-sdk/klog"
 	"log"
@@ -8,7 +9,7 @@ import (
 )
 
 func main() {
-	var ak = "asd"
+	var ak = "AKLThvkToVyFR5y7CmcELNiKsA"
 	var sk = "OC1Zn9Vf0eInm7/tQ1NqZslSFnsSFPkQeKDvIsuvY7s+eO9+ySrYySV5mtOE76ZqxQ=="
 	// var st = "sessionToken can be null if you don't use role accesskey"
 	var st = ""
@@ -18,29 +19,16 @@ func main() {
 		LogLevel:    klog.LevelDebug,
 		HTTPClient:  http.DefaultClient,
 	})
-
-	userResp, err := c.GetUserStatus()
+	var s = `{"Page": 0, "Size": 100, "ProjectName": "klog-service"}`
+	listProjReq := new(klog.ListLogPoolReq)
+	if err := json.Unmarshal([]byte(s), listProjReq); err != nil {
+		log.Println(err)
+	}
+	projResp, err := c.ListLogPools(listProjReq)
 	if err != nil {
-		log.Fatal(err)
+		log.Println(err)
+		return
 	}
-	if userResp.HasError() {
-		log.Println(*userResp.ErrorCode)
-	} else {
-		log.Printf("%+v", userResp)
-	}
-
-	// listProjResp, err := c.ListProjects(klog.NewListProjectReq(0, 10))
-	// if err != nil {
-	// 	log.Fatal(err)
-	// }
-	// reqId := listProjResp.GetRequestId()
-	// log.Println(reqId)
-	// if listProjResp.HasError() {
-	// 	log.Println(listProjResp.ErrorCode)
-	//
-	// } else {
-	// 	for _, project := range listProjResp.Projects {
-	// 		log.Println(project.ProjectName)
-	// 	}
-	// }
+	bs, _ := json.Marshal(projResp)
+	log.Println(string(bs))
 }
