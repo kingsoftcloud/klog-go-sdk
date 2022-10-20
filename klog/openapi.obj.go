@@ -20,7 +20,7 @@ type IKLogError interface {
 }
 
 type NameInfo struct {
-	ProjectName string `json:"projectName,omitempty"`
+	ProjectName string `json:"ProjectName,omitempty"`
 	LogPoolName string `json:"LogPoolName,omitempty"`
 }
 
