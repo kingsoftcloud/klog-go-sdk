@@ -44,6 +44,9 @@ func (o *adminClient) ListProjects(listProjReq *ListProjectReq) (*ListProjectRes
 	if listProjReq == nil {
 		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ListProjReq is nil", nil)
 	}
+	if err := listProjReq.ValidateReq(); err != nil {
+		return nil, err
+	}
 	var res = new(ListProjectResp)
 	if err := o.do(api, http.MethodPost, listProjReq, res); err != nil {
 		return nil, err
@@ -55,6 +58,9 @@ func (o *adminClient) ListLogPools(listLogPoolReq *ListLogPoolReq) (*ListLogPool
 	var api = "/ListLogPools"
 	if listLogPoolReq == nil {
 		return nil, apierr.New(RequestOpenAPIBodyInvalid, "listLogPoolReq is nil", nil)
+	}
+	if err := listLogPoolReq.ValidateReq(); err != nil {
+		return nil, err
 	}
 	var res = new(ListLogPoolResp)
 	if err := o.do(api, http.MethodPost, listLogPoolReq, res); err != nil {

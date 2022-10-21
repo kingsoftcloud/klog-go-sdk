@@ -51,7 +51,7 @@ type TimeRangeInfo struct {
 
 func (o *TimeRangeInfo) validate() error {
 	if o.From == 0 || o.To == 0 {
-		return apierr.New(RequestOpenAPIBodyInvalid, "ProjectName or LogPoolName is null", nil)
+		return apierr.New(RequestOpenAPIBodyInvalid, "From or To is not set", nil)
 	}
 	if o.From > o.To {
 		return apierr.New(RequestOpenAPIBodyInvalid, "From is gt to", nil)
@@ -116,6 +116,10 @@ type ListProjectReq struct {
 	TagInfo
 }
 
+func (o *ListProjectReq) ValidateReq() error {
+	return o.PageInfo.validate()
+}
+
 func NewListProjectReq(page, size int) *ListProjectReq {
 	return &ListProjectReq{PageInfo: PageInfo{Page: page, Size: size}}
 }
@@ -124,6 +128,16 @@ type ListLogPoolReq struct {
 	PageInfo
 	NameInfo
 	TagInfo
+}
+
+func (o *ListLogPoolReq) ValidateReq() error {
+	if err := o.PageInfo.validate(); err != nil {
+		return err
+	}
+	if o.ProjectName == "" {
+		return apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
+	}
+	return nil
 }
 
 type openAPIErrorResp struct {
