@@ -19,16 +19,17 @@ func main() {
 		LogLevel:    klog.LevelDebug,
 		HTTPClient:  http.DefaultClient,
 	})
-	var s = `{"Page": 0, "Size": 100, "ProjectName": "klog-service"}`
-	listProjReq := new(klog.ListLogPoolReq)
-	if err := json.Unmarshal([]byte(s), listProjReq); err != nil {
+	var s = `{"Page": 0, "Size": 100}`
+	listLogPoolReq := new(klog.ListLogPoolReq)
+	if err := json.Unmarshal([]byte(s), listLogPoolReq); err != nil {
 		log.Println(err)
 	}
-	projResp, err := c.ListLogPools(listProjReq)
+	listLogPoolReq.ProjectName = "klog-service"
+	listPoolResp, err := c.ListLogPools(listLogPoolReq)
 	if err != nil {
 		log.Println(err)
 		return
 	}
-	bs, _ := json.Marshal(projResp)
+	bs, _ := json.Marshal(listPoolResp)
 	log.Println(string(bs))
 }

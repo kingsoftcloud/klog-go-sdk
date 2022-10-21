@@ -2,6 +2,7 @@ package klog
 
 import (
 	"fmt"
+	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
 )
 
 type iRequestId interface {
@@ -24,12 +25,19 @@ type NameInfo struct {
 	LogPoolName string `json:"LogPoolName,omitempty"`
 }
 
+func (o *NameInfo) validate() error {
+	if o.ProjectName == "" || o.LogPoolName == "" {
+		return apierr.New(RequestOpenAPIBodyInvalid, "ProjectName or LogPoolName is null", nil)
+	}
+	return nil
+}
+
 type PageInfo struct {
 	Page int
 	Size int
 }
 
-func (p *PageInfo) validatePageSize() error {
+func (p *PageInfo) validate() error {
 	if p.Page < 0 || p.Size < 0 {
 		return fmt.Errorf("page or size argument can't less than 0")
 	}
@@ -41,9 +49,19 @@ type TimeRangeInfo struct {
 	To   int64
 }
 
+func (o *TimeRangeInfo) validate() error {
+	if o.From == 0 || o.To == 0 {
+		return apierr.New(RequestOpenAPIBodyInvalid, "ProjectName or LogPoolName is null", nil)
+	}
+	if o.From > o.To {
+		return apierr.New(RequestOpenAPIBodyInvalid, "From is gt to", nil)
+	}
+	return nil
+}
+
 type LogInfoReq struct {
-	*NameInfo
-	*TimeRangeInfo
+	NameInfo
+	TimeRangeInfo
 	Query    string
 	HitsOpen bool
 	Interval int64
@@ -51,15 +69,25 @@ type LogInfoReq struct {
 
 func NewLogInfoReq(projectName string, logPoolName string, from int64, to int64, query string) *LogInfoReq {
 	return &LogInfoReq{
-		NameInfo: &NameInfo{
+		NameInfo: NameInfo{
 			ProjectName: projectName,
 			LogPoolName: logPoolName,
 		},
-		TimeRangeInfo: &TimeRangeInfo{
+		TimeRangeInfo: TimeRangeInfo{
 			From: from,
 			To:   to,
 		}, Query: query,
 	}
+}
+
+func (o *LogInfoReq) ValidateReq() error {
+	if err := o.NameInfo.validate(); err != nil {
+		return err
+	}
+	if err := o.TimeRangeInfo.validate(); err != nil {
+		return err
+	}
+	return nil
 }
 
 type ProjectInfo struct {
@@ -71,7 +99,7 @@ type ProjectInfo struct {
 }
 
 type LogPoolInfo struct {
-	*NameInfo
+	NameInfo
 	Description string
 	CreateTime  string
 }
@@ -83,19 +111,19 @@ type TagInfo struct {
 }
 
 type ListProjectReq struct {
-	*PageInfo
-	*NameInfo
-	*TagInfo
+	PageInfo
+	NameInfo
+	TagInfo
 }
 
 func NewListProjectReq(page, size int) *ListProjectReq {
-	return &ListProjectReq{PageInfo: &PageInfo{Page: page, Size: size}}
+	return &ListProjectReq{PageInfo: PageInfo{Page: page, Size: size}}
 }
 
 type ListLogPoolReq struct {
-	*PageInfo
-	*NameInfo
-	*TagInfo
+	PageInfo
+	NameInfo
+	TagInfo
 }
 
 type openAPIErrorResp struct {
@@ -175,7 +203,7 @@ type ListProjectResp struct {
 
 type ListLogPoolResp struct {
 	ErrorResp
-	*NameInfo
+	NameInfo
 	Total     int64
 	Count     int64
 	LogPools  []*LogPoolInfo

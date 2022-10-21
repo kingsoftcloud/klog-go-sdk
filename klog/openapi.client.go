@@ -29,6 +29,9 @@ func (o *adminClient) GetLogs(logInfoReq *LogInfoReq) (*LogInfoResp, error) {
 	if logInfoReq == nil {
 		return nil, apierr.New(RequestOpenAPIBodyInvalid, "LogInfoReq is nil", nil)
 	}
+	if err := logInfoReq.ValidateReq(); err != nil {
+		return nil, err
+	}
 	var res = new(LogInfoResp)
 	if err := o.do(api, http.MethodPost, logInfoReq, res); err != nil {
 		return nil, err
