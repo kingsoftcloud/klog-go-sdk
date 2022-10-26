@@ -15,7 +15,7 @@ func main() {
 	var st = ""
 	c := klog.NewClient(&klog.ClientOptions{
 		Credentials: credentials.NewStaticCredentials(ak, sk, st),
-		Endpoint:    "http://klog.api.ksyun.com",
+		Endpoint:    "http://10.69.68.36:8081",
 		LogLevel:    klog.LevelDebug,
 		HTTPClient:  http.DefaultClient,
 	})
@@ -25,6 +25,7 @@ func main() {
 		log.Println(err)
 	}
 	listLogPoolReq.ProjectName = "klog-service"
+	listLogPoolReq.LogPoolName = "hedwig"
 	listPoolResp, err := c.ListLogPools(listLogPoolReq)
 	if err != nil {
 		log.Println(err)

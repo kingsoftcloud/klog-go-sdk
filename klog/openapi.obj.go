@@ -100,14 +100,19 @@ type ProjectInfo struct {
 
 type LogPoolInfo struct {
 	NameInfo
-	Description string
-	CreateTime  string
+	Tags          []*TagInfo
+	Partitions    int
+	RetentionDays int
+	LogPoolId     string
+	Description   string
+	CreateTime    string
+	UpdateTime    string
 }
 
 type TagInfo struct {
-	TagId    int
-	TagKey   string
-	TagValue string
+	Id    int
+	Key   string
+	Value string
 }
 
 type ListProjectReq struct {
