@@ -223,10 +223,9 @@ type ListProjectResp struct {
 type ListLogPoolResp struct {
 	ErrorResp
 	NameInfo
-	Total     int64
-	Count     int64
-	LogPools  []*LogPoolInfo
-	requestId string
+	Total    int64
+	Count    int64
+	LogPools []*LogPoolInfo
 }
 
 type UserInfoResp struct {
