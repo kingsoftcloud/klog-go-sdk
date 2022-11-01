@@ -57,7 +57,7 @@ func (o *adminClient) ListProjects(listProjReq *ListProjectReq) (*ListProjectRes
 func (o *adminClient) ListLogPools(listLogPoolReq *ListLogPoolReq) (*ListLogPoolResp, error) {
 	var api = "/ListLogPools"
 	if listLogPoolReq == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "listLogPoolReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ListLogPoolReq is nil", nil)
 	}
 	if err := listLogPoolReq.ValidateReq(); err != nil {
 		return nil, err
@@ -73,6 +73,120 @@ func (o *adminClient) GetUserStatus() (*UserInfoResp, error) {
 	var api = "/GetUserStatus"
 	var res = new(UserInfoResp)
 	if err := o.do(api, http.MethodPost, nil, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) DescribeProjectInfo(req *DescribeProjectReq) (*DescribeProjectResp, error) {
+	var api = "/DescribeProject"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "DescribeProjectReq is nil", nil)
+	}
+	if err := req.ValidateReq(); err != nil {
+		return nil, err
+	}
+	var res = new(DescribeProjectResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) DescribeLogPool(req *DescribeLogPoolReq) (*DescribeLogPoolResp, error) {
+	var api = "/DescribeLogPool"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "DescribeProjectReq is nil", nil)
+	}
+	if err := req.ValidateReq(); err != nil {
+		return nil, err
+	}
+	var res = new(DescribeLogPoolResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) CreateProject(req *ProjectInfo) (*ErrorResp, error) {
+	var api = "/CreateProject"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "CreateProjectReq is nil", nil)
+	}
+	if req.ProjectName == "" {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
+	}
+	if req.Region == "" {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "Region is null", nil)
+	}
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) CreateLogPool(req *LogPoolInfo) (*ErrorResp, error) {
+	var api = "/CreateLogPool"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "CreateLogPoolReq is nil", nil)
+	}
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) DeleteProject(req *ProjectInfo) (*ErrorResp, error) {
+	var api = "/DeleteProject"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "DeleteProjectReq is nil", nil)
+	}
+	if req.ProjectName == "" {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
+	}
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) DeleteLogPool(req *LogPoolInfo) (*ErrorResp, error) {
+	var api = "/DeleteLogPool"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "DeleteLogPoolReq is nil", nil)
+	}
+	if err := req.validate(); err != nil {
+
+	}
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) UpdateProject(req *ProjectInfo) (*ErrorResp, error) {
+	var api = "/UpdateProject"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "UpdateProjectReq is nil", nil)
+	}
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) UpdateLogPool(req *LogPoolInfo) (*ErrorResp, error) {
+	var api = "/UpdateLogPool"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "UpdateLogPoolReq is nil", nil)
+	}
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -106,14 +220,20 @@ func (o *adminClient) do(api, method string, body interface{}, res interface{}) 
 			return nil
 		}
 	}
-	if err = json.Unmarshal(*bsP, res); err != nil {
-		return apierr.New(JsonUnMarshalError, err.Error(), err)
+	if len(*bsP) > 0 {
+		if err = json.Unmarshal(*bsP, res); err != nil {
+			return apierr.New(JsonUnMarshalError, err.Error(), err)
+		}
 	}
 	return nil
 }
 
 func (o *adminClient) newPostReq(api string, body interface{}) (*http.Request, error) {
 	return o.newReq(http.MethodPost, api, body)
+}
+
+func (o *adminClient) newPutReq(api string, body interface{}) (*http.Request, error) {
+	return o.newReq(http.MethodPut, api, body)
 }
 
 func (o *adminClient) newReq(method, api string, body interface{}) (*http.Request, error) {

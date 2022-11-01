@@ -1,10 +1,8 @@
 package main
 
 import (
-	"encoding/json"
 	"gitee.com/klogsdk/klog-go-sdk/credentials"
 	"gitee.com/klogsdk/klog-go-sdk/klog"
-	"log"
 	"net/http"
 )
 
@@ -19,18 +17,22 @@ func main() {
 		LogLevel:    klog.LevelDebug,
 		HTTPClient:  http.DefaultClient,
 	})
-	var s = `{"Page": 0, "Size": 100}`
-	listLogPoolReq := new(klog.ListLogPoolReq)
-	if err := json.Unmarshal([]byte(s), listLogPoolReq); err != nil {
-		log.Println(err)
-	}
-	listLogPoolReq.ProjectName = "klog-service"
-	listLogPoolReq.LogPoolName = "hedwig"
-	listPoolResp, err := c.ListLogPools(listLogPoolReq)
-	if err != nil {
-		log.Println(err)
-		return
-	}
-	bs, _ := json.Marshal(listPoolResp)
-	log.Println(string(bs))
+	c.CreateProject(&klog.ProjectInfo{ProjectName: ""})
+
+	// var s = `{"Page": 0, "Size": 100}`
+	// listLogPoolReq := new(klog.ListLogPoolReq)
+	// if err := json.Unmarshal([]byte(s), listLogPoolReq); err != nil {
+	// 	log.Println(err)
+	// }
+	// listLogPoolReq.ProjectName = "klog-service"
+	// listLogPoolReq.LogPoolName = "hedwig"
+	// listPoolResp, err := c.ListLogPools(listLogPoolReq)
+	// if err != nil {
+	// 	log.Println(err)
+	// 	return
+	// }
+	// bs, _ := json.Marshal(listPoolResp)
+	// log.Println(string(bs))
+	// reqId := listPoolResp.GetRequestId()
+	// log.Println(reqId)
 }

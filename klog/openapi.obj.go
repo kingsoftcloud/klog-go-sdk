@@ -51,10 +51,10 @@ type TimeRangeInfo struct {
 
 func (o *TimeRangeInfo) validate() error {
 	if o.From == 0 || o.To == 0 {
-		return apierr.New(RequestOpenAPIBodyInvalid, "From or To is not set", nil)
+		return apierr.New(RequestOpenAPIBodyInvalid, "From or To is not set or is zero", nil)
 	}
 	if o.From > o.To {
-		return apierr.New(RequestOpenAPIBodyInvalid, "From is gt to", nil)
+		return apierr.New(RequestOpenAPIBodyInvalid, "From is greater than To", nil)
 	}
 	return nil
 }
@@ -96,6 +96,11 @@ type ProjectInfo struct {
 	IamProjectName string
 	Region         string
 	CreateTime     string
+	UpdateTime     string
+	Description    string
+	Tags           []*TagInfo
+	LogPoolNum     int
+	Status         string
 }
 
 type LogPoolInfo struct {
@@ -135,6 +140,25 @@ type ListLogPoolReq struct {
 	TagInfo
 }
 
+type DescribeProjectReq struct {
+	NameInfo
+}
+
+func (o *DescribeProjectReq) ValidateReq() error {
+	if o.ProjectName == "" {
+		return apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
+	}
+	return nil
+}
+
+type DescribeLogPoolReq struct {
+	NameInfo
+}
+
+func (o *DescribeLogPoolReq) ValidateReq() error {
+	return o.NameInfo.validate()
+}
+
 func (o *ListLogPoolReq) ValidateReq() error {
 	if err := o.PageInfo.validate(); err != nil {
 		return err
@@ -143,6 +167,19 @@ func (o *ListLogPoolReq) ValidateReq() error {
 		return apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
 	}
 	return nil
+}
+
+type LogPolicyReq struct {
+	Id            int64
+	Name          string
+	ProjectName   string
+	DashBoardId   string
+	DashBoardName string
+	Queries       []map[string]interface{}
+	ChannelParam  map[string]interface{}
+	Condition     string
+	ScheduleType  int64
+	FixInterval   string
 }
 
 type openAPIErrorResp struct {
@@ -232,4 +269,14 @@ type UserInfoResp struct {
 	ErrorResp
 	UserId     string
 	UserStatus int
+}
+
+type DescribeProjectResp struct {
+	ErrorResp
+	ProjectInfo
+}
+
+type DescribeLogPoolResp struct {
+	ErrorResp
+	LogPoolInfo
 }
