@@ -108,6 +108,15 @@ func (o *adminClient) DescribeLogPool(req *DescribeLogPoolReq) (*DescribeLogPool
 	return res, nil
 }
 
+func (o *adminClient) CreateUser() (*ErrorResp, error) {
+	var api = "/CreateUser"
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, nil, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
 func (o *adminClient) CreateProject(req *ProjectInfo) (*ErrorResp, error) {
 	var api = "/CreateProject"
 	if req == nil {
@@ -130,6 +139,15 @@ func (o *adminClient) CreateLogPool(req *LogPoolInfo) (*ErrorResp, error) {
 	var api = "/CreateLogPool"
 	if req == nil {
 		return nil, apierr.New(RequestOpenAPIBodyInvalid, "CreateLogPoolReq is nil", nil)
+	}
+	if err := req.validate(); err != nil {
+		return nil, err
+	}
+	if req.Partitions <= 0 || req.Partitions > 64 {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "Partitions must be greater than 0 and less than 65", nil)
+	}
+	if req.RetentionDays <= 0 || req.RetentionDays > 3000 {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "RetentionDays must be greater than 0 and less than 3001", nil)
 	}
 	var res = new(ErrorResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
@@ -159,7 +177,7 @@ func (o *adminClient) DeleteLogPool(req *LogPoolInfo) (*ErrorResp, error) {
 		return nil, apierr.New(RequestOpenAPIBodyInvalid, "DeleteLogPoolReq is nil", nil)
 	}
 	if err := req.validate(); err != nil {
-
+		return nil, err
 	}
 	var res = new(ErrorResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
@@ -173,6 +191,9 @@ func (o *adminClient) UpdateProject(req *ProjectInfo) (*ErrorResp, error) {
 	if req == nil {
 		return nil, apierr.New(RequestOpenAPIBodyInvalid, "UpdateProjectReq is nil", nil)
 	}
+	if req.ProjectName == "" {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
+	}
 	var res = new(ErrorResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
 		return nil, err
@@ -185,7 +206,88 @@ func (o *adminClient) UpdateLogPool(req *LogPoolInfo) (*ErrorResp, error) {
 	if req == nil {
 		return nil, apierr.New(RequestOpenAPIBodyInvalid, "UpdateLogPoolReq is nil", nil)
 	}
+	if err := req.validate(); err != nil {
+		return nil, err
+	}
 	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) SetIndexTemplate(req *IndexTemplateReq) (*ErrorResp, error) {
+	var api = "/SetIndexTemplate"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "SetIndexTemplateReq is nil", nil)
+	}
+	if err := req.ValidateReq(); err != nil {
+		return nil, err
+	}
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) GetIndexTemplate(req *NameInfo) (*IndexTemplateResp, error) {
+	var api = "/GetIndexTemplate"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "GetIndexTemplateReq is nil", nil)
+	}
+	if err := req.validate(); err != nil {
+		return nil, err
+	}
+	var res = new(IndexTemplateResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) GetDynamicIndex(req *NameInfo) (*IndexTemplateResp, error) {
+	var api = "/GetDynamicIndex"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "GetIndexTemplateReq is nil", nil)
+	}
+	if err := req.validate(); err != nil {
+		return nil, err
+	}
+	var res = new(IndexTemplateResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) ListIamProjects() (*ListIamProjectsResp, error) {
+	var api = "/ListIamProjects"
+	var res = new(ListIamProjectsResp)
+	if err := o.do(api, http.MethodPost, nil, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) ListTagKeys() (*ListTagKeyResp, error) {
+	var api = "/ListTagKeys"
+	var res = new(ListTagKeyResp)
+	if err := o.do(api, http.MethodPost, nil, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) ListTagValues(req *TagInfo) (*ListTagValuesResp, error) {
+	var api = "/ListTagValues"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ListTagValuesReq is nil", nil)
+	}
+	if req.Key == "" {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ListTagValues request key is empty", nil)
+	}
+	var res = new(ListTagValuesResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
 		return nil, err
 	}

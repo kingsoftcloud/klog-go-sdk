@@ -37,3 +37,12 @@ func IsError(err error, code string) bool {
 func nowString() string {
 	return time.Now().In(BeijingZone).Format(timeFormat)
 }
+
+func sliceContains(ss []string, x string) bool {
+	for _, s := range ss {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}

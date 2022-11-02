@@ -1,6 +1,7 @@
 package klog
 
 import (
+	"fmt"
 	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
 )
 
@@ -118,7 +119,7 @@ type LogPoolInfo struct {
 }
 
 type TagInfo struct {
-	Id    int
+	Id    int64
 	Key   string
 	Value string
 }
@@ -126,7 +127,8 @@ type TagInfo struct {
 type ListProjectReq struct {
 	PageInfo
 	NameInfo
-	TagInfo
+	Tags   []*TagInfo
+	Region string
 }
 
 func (o *ListProjectReq) ValidateReq() error {
@@ -140,7 +142,7 @@ func NewListProjectReq(page, size int) *ListProjectReq {
 type ListLogPoolReq struct {
 	PageInfo
 	NameInfo
-	TagInfo
+	Tags []*TagInfo
 }
 
 type DescribeProjectReq struct {
@@ -183,6 +185,44 @@ type LogPolicyReq struct {
 	Condition     string
 	ScheduleType  int64
 	FixInterval   string
+}
+
+type IndexTemplateReq struct {
+	NameInfo
+	FullTextIndex *FullTextIndex
+	IndexFields   []*IndexField
+	IndexStatus   bool
+}
+
+type FullTextIndex struct {
+	Chinese   bool
+	Lowercase bool
+	Separator string
+}
+
+type IndexField struct {
+	FullTextIndex
+	FieldName  string
+	FieldType  string
+	FieldAlias string
+	SubFields  []*IndexField
+}
+
+func (o *IndexTemplateReq) ValidateReq() error {
+	if err := o.NameInfo.validate(); err != nil {
+		return err
+	}
+	if o.FullTextIndex == nil {
+		return apierr.New(RequestOpenAPIBodyInvalid, "FullTextIndex in IndexTemplate is null", nil)
+	}
+	if len(o.IndexFields) > 0 {
+		for _, indexField := range o.IndexFields {
+			if !sliceContains(supportIndexType, indexField.FieldType) {
+				return apierr.New(RequestOpenAPIBodyInvalid, fmt.Sprintf("your IndexFieldType:[%s] is unsupported, We only support:%+v", indexField.FieldType, supportIndexType), nil)
+			}
+		}
+	}
+	return nil
 }
 
 type openAPIErrorResp struct {
@@ -254,18 +294,21 @@ type LogHistogram struct {
 	LogCount int64
 }
 
+type ListRespInfo struct {
+	Total int64
+	Count int64
+}
+
 type ListProjectResp struct {
 	ErrorResp
-	Total    int64
-	Count    int64
+	ListRespInfo
 	Projects []*ProjectInfo
 }
 
 type ListLogPoolResp struct {
 	ErrorResp
 	NameInfo
-	Total    int64
-	Count    int64
+	ListRespInfo
 	LogPools []*LogPoolInfo
 }
 
@@ -283,4 +326,39 @@ type DescribeProjectResp struct {
 type DescribeLogPoolResp struct {
 	ErrorResp
 	LogPoolInfo
+}
+
+type IndexTemplateResp struct {
+	ErrorResp
+	NameInfo
+	FullTextIndex *FullTextIndex
+	IndexFields   []*IndexField
+	IndexStatus   bool
+}
+
+type IamProjectInfo struct {
+	ProjectId   int64
+	ProjectName string
+	ProjectDesc string
+	Status      int
+	CreateTime  string
+	Krn         string
+}
+
+type ListIamProjectsResp struct {
+	ErrorResp
+	Total       int64
+	ProjectList []*IamProjectInfo
+}
+
+type ListTagKeyResp struct {
+	ErrorResp
+	ListRespInfo
+	Keys []string
+}
+
+type ListTagValuesResp struct {
+	ErrorResp
+	ListRespInfo
+	Tags []*TagInfo
 }

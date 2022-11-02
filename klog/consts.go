@@ -39,3 +39,5 @@ const (
 	OpenAPIVersion             = "2020-07-31"
 	SDKInternalErrorStatusCode = -1
 )
+
+var supportIndexType = []string{"text", "long", "double", "date", "json"}
