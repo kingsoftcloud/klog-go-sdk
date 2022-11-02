@@ -1,7 +1,6 @@
 package klog
 
 import (
-	"fmt"
 	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
 )
 
@@ -39,7 +38,7 @@ type PageInfo struct {
 
 func (p *PageInfo) validate() error {
 	if p.Page < 0 || p.Size < 0 {
-		return fmt.Errorf("page or size argument can't less than 0")
+		return apierr.New(RequestOpenAPIBodyInvalid, "page or size argument can't less than 0", nil)
 	}
 	return nil
 }
@@ -62,9 +61,13 @@ func (o *TimeRangeInfo) validate() error {
 type LogInfoReq struct {
 	NameInfo
 	TimeRangeInfo
-	Query    string
-	HitsOpen bool
-	Interval int64
+	Query        string
+	HitsOpen     bool
+	Interval     int64
+	Offset       int
+	Size         int
+	SortBy       []map[string]bool
+	Aggregations interface{}
 }
 
 func NewLogInfoReq(projectName string, logPoolName string, from int64, to int64, query string) *LogInfoReq {
@@ -236,13 +239,14 @@ func (o *ErrorResp) HasError() bool {
 
 type LogInfoResp struct {
 	ErrorResp
-	Total     int64
-	Count     int64
-	HasSql    bool
-	Logs      []map[string]interface{}
-	Keys      []string
-	Histogram []*LogHistogram
-	KeyValues map[string][]interface{}
+	Total        int64
+	Count        int64
+	HasSql       bool
+	Logs         []map[string]interface{}
+	Keys         []string
+	Histogram    []*LogHistogram
+	KeyValues    map[string][]interface{}
+	Aggregations map[string]interface{}
 }
 
 type LogHistogram struct {
