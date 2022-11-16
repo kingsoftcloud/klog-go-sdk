@@ -14,6 +14,10 @@ import (
 	"time"
 )
 
+const (
+	getUsageFeeTimePattern = "2006-01-02"
+)
+
 type adminClient struct {
 	opts *ClientOptions
 	stat *Stat
@@ -78,13 +82,13 @@ func (o *adminClient) GetUserStatus() (*UserInfoResp, error) {
 	return res, nil
 }
 
-func (o *adminClient) DescribeProjectInfo(req *DescribeProjectReq) (*DescribeProjectResp, error) {
+func (o *adminClient) DescribeProjectInfo(req *NameInfo) (*DescribeProjectResp, error) {
 	var api = "/DescribeProject"
 	if req == nil {
 		return nil, apierr.New(RequestOpenAPIBodyInvalid, "DescribeProjectReq is nil", nil)
 	}
-	if err := req.ValidateReq(); err != nil {
-		return nil, err
+	if req.ProjectName == "" {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
 	}
 	var res = new(DescribeProjectResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
@@ -93,12 +97,12 @@ func (o *adminClient) DescribeProjectInfo(req *DescribeProjectReq) (*DescribePro
 	return res, nil
 }
 
-func (o *adminClient) DescribeLogPool(req *DescribeLogPoolReq) (*DescribeLogPoolResp, error) {
+func (o *adminClient) DescribeLogPool(req *NameInfo) (*DescribeLogPoolResp, error) {
 	var api = "/DescribeLogPool"
 	if req == nil {
 		return nil, apierr.New(RequestOpenAPIBodyInvalid, "DescribeProjectReq is nil", nil)
 	}
-	if err := req.ValidateReq(); err != nil {
+	if err := req.validate(); err != nil {
 		return nil, err
 	}
 	var res = new(DescribeLogPoolResp)
@@ -294,8 +298,117 @@ func (o *adminClient) ListTagValues(req *TagInfo) (*ListTagValuesResp, error) {
 	return res, nil
 }
 
-func (o *adminClient) do(api, method string, body interface{}, res interface{}) error {
-	req, err := o.newPostReq(api, body)
+func (o *adminClient) CreateDownloadTask(req *DownloadTaskReq) (*ErrorResp, error) {
+	var api = "/CreateDownloadTask"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "CreateDownloadTaskReq is nil", nil)
+	}
+	if err := req.ValidateReq(); err != nil {
+		return nil, err
+	}
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) ListDownloadTasks(req *ListDownloadTaskReq) (*ListDownloadTaskResp, error) {
+	var api = "/ListTagValues"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ListDownloadTasksReq is nil", nil)
+	}
+
+	if err := req.PageInfo.validate(); err != nil {
+		return nil, err
+	}
+
+	var res = new(ListDownloadTaskResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) GetDownloadUrls(req *DownloadUrlReq) (*DownloadUrlsResp, error) {
+	var api = "/GetDownloadUrls"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "GetDownloadUrlReq is nil", nil)
+	}
+
+	if req.ProjectName == "" {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "GetDownloadUrlReq ProjectName is null", nil)
+	}
+
+	if req.DownloadID == "" {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "GetDownloadUrlReq DownloadID is null", nil)
+	}
+
+	var res = new(DownloadUrlsResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) GetUsageFee(req *GetUsageFeeReq) (*GetUsageFeeResp, error) {
+	var api = "/GetUsageFee"
+	var res = new(GetUsageFeeResp)
+	var reqInterface interface{} = req
+	if req != nil {
+		if err := req.ValidateReq(); err != nil {
+			return nil, err
+		}
+	} else {
+		reqInterface = nil
+	}
+	if err := o.do(api, http.MethodPost, reqInterface, res); err != nil {
+		return nil, err
+	}
+
+	return res, nil
+}
+
+func (o *adminClient) GetToken(expireTime int64) (*GetTokenResp, error) {
+	if expireTime < 0 {
+		return nil, apierr.New(RequestOpenAPIBodyInvalid, "GetToken ExpireTime must greater than 0", nil)
+	}
+	param := map[string]string{"ExpireTime": fmt.Sprintf("%d", expireTime)}
+	return o.getToken(param)
+}
+
+func (o *adminClient) GetTokenDefaultExpiretime() (*GetTokenResp, error) {
+	return o.getToken(nil)
+}
+
+func (o *adminClient) getToken(param map[string]string) (*GetTokenResp, error) {
+	var api = "/GetToken"
+	var res = new(GetTokenResp)
+	if err := o.do(api, http.MethodGet, param, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) do(api, method string, params interface{}, res interface{}) error {
+	var req *http.Request
+	var err error
+
+	switch method {
+	case http.MethodPost:
+		req, err = o.newPostReq(api, params)
+	case http.MethodPut:
+		req, err = o.newPutReq(api, params)
+	case http.MethodGet:
+		if params != nil {
+			req, err = o.newGetReq(api, params.(map[string]string))
+		} else {
+			req, err = o.newGetReq(api, nil)
+		}
+	default:
+		req, err = o.newPostReq(api, params)
+	}
+
 	if err != nil {
 		return err
 	}
@@ -338,13 +451,36 @@ func (o *adminClient) newPutReq(api string, body interface{}) (*http.Request, er
 	return o.newReq(http.MethodPut, api, body)
 }
 
-func (o *adminClient) newReq(method, api string, body interface{}) (*http.Request, error) {
-	b, err := json.Marshal(body)
-	if err != nil {
-		return nil, apierr.New(JsonMarshalError, err.Error(), err)
+func (o *adminClient) newGetReq(api string, params map[string]string) (*http.Request, error) {
+	b := strings.Builder{}
+	b.WriteString(api)
+	var paramLen, idx = len(params), 0
+	if params != nil && paramLen != 0 {
+		for k, v := range params {
+			if idx == 0 {
+				b.WriteRune('?')
+			}
+			b.WriteString(k)
+			b.WriteString("=")
+			b.WriteString(v)
+			idx++
+			if idx != paramLen {
+				b.WriteRune('&')
+			}
+		}
 	}
+	return o.newReq(http.MethodGet, b.String(), nil)
+}
+
+func (o *adminClient) newReq(method, api string, body interface{}) (*http.Request, error) {
 	var reader = new(bytes.Reader)
-	if body != nil {
+	if body == nil {
+		reader = bytes.NewReader([]byte("{}"))
+	} else {
+		b, err := json.Marshal(body)
+		if err != nil {
+			return nil, apierr.New(JsonMarshalError, err.Error(), err)
+		}
 		reader = bytes.NewReader(b)
 	}
 

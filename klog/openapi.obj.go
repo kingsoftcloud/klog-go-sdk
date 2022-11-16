@@ -3,6 +3,7 @@ package klog
 import (
 	"fmt"
 	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
+	"time"
 )
 
 type iRequestId interface {
@@ -187,6 +188,63 @@ type LogPolicyReq struct {
 	FixInterval   string
 }
 
+type DownloadTaskReq struct {
+	NameInfo
+	TimeRangeInfo
+}
+
+func (o *DownloadTaskReq) ValidateReq() error {
+	if err := o.NameInfo.validate(); err != nil {
+		return err
+	}
+	if err := o.TimeRangeInfo.validate(); err != nil {
+		return err
+	}
+	return nil
+}
+
+type DownloadTask struct {
+	NameInfo
+	TimeRangeInfo
+	DownloadID string
+	StartTime  int64
+	EndTime    int64
+}
+
+type ListDownloadTaskReq struct {
+	PageInfo
+	NameInfo
+}
+
+func (o *ListDownloadTaskReq) ValidateReq() error {
+	return nil
+}
+
+type DownloadUrlReq struct {
+	DownloadTask
+}
+
+type GetUsageFeeReq struct {
+	From    string      `json:"From,omitempty"`
+	To      string      `json:"To,omitempty"`
+	Targets []*NameInfo `json:"Targets,omitempty"`
+	Metrics []string    `json:"Metrics,omitempty"`
+}
+
+func (o *GetUsageFeeReq) ValidateReq() error {
+	if o.From != "" {
+		if _, err := time.Parse(getUsageFeeTimePattern, o.From); err != nil {
+			return apierr.New(RequestOpenAPIBodyInvalid, "pattern of From in GetUsageFeeReq is not like yyyy-MM-dd", nil)
+		}
+	}
+	if o.To != "" {
+		if _, err := time.Parse(getUsageFeeTimePattern, o.To); err != nil {
+			return apierr.New(RequestOpenAPIBodyInvalid, "pattern of To in GetUsageFeeReq is not like yyyy-MM-dd", nil)
+		}
+	}
+	return nil
+}
+
 type IndexTemplateReq struct {
 	NameInfo
 	FullTextIndex *FullTextIndex
@@ -361,4 +419,39 @@ type ListTagValuesResp struct {
 	ErrorResp
 	ListRespInfo
 	Tags []*TagInfo
+}
+
+type ListDownloadTaskResp struct {
+	ErrorResp
+	ListRespInfo
+	Downloads []*DownloadTask
+}
+
+type DownloadUrlInfo struct {
+	TimeRangeInfo
+	Url      string
+	FileName string
+	Status   string
+	Size     float64
+	SizeUnit string
+}
+
+type DownloadUrlsResp struct {
+	ErrorResp
+	Urls []*DownloadUrlInfo
+}
+
+type GetUsageFeeResp struct {
+	ErrorResp
+	SumPrice   float64
+	TimeSeries []int64
+	From       string
+	To         string
+	Metrics    []string
+}
+
+type GetTokenResp struct {
+	ErrorResp
+	Token    string
+	ExpireAt int64
 }
