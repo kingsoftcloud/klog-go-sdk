@@ -11,27 +11,27 @@ const (
 
 // 错误码
 const (
-	InternalServerError       = "InternalServerError"
-	SignatureNotMatch         = "SignatureNotMatch"
-	PostBodyTooLarge          = "PostBodyTooLarge"
-	PostBodyInvalid           = "PostBodyInvalid" // deprecated
-	ProjectOrLogPoolNotExist  = "ProjectOrLogPoolNotExist"
-	UserNotExist              = "UserNotExist"
-	MaxBulkSizeExceeded       = "MaxBulkSizeExceeded"
-	MaxKeyCountExceeded       = "MaxKeyCountExceeded"
-	MaxKeySizeExceeded        = "MaxKeySizeExceeded"
-	MaxValueSizeExceeded      = "MaxValueSizeExceeded"
-	MaxLogSizeExceeded        = "MaxLogSizeExceeded"
-	InvalidUtf8InKey          = "InvalidUtf8InKey"
-	InvalidUtf8InValue        = "InvalidUtf8InValue"
-	HttpError                 = "HttpError"
-	SignatureError            = "SignatureError"
-	CompressLz4Error          = "CompressLz4Error"
-	UnknownError              = "UnknownError"
-	RequestOpenAPIBodyInvalid = "RequestOpenAPIBodyInvalid"
-	InvalidRequest            = "InvalidRequest"
-	JsonMarshalError          = "JsonMarshalError"
-	JsonUnMarshalError        = "JsonUnMarshalError"
+	InternalServerError              = "InternalServerError"
+	SignatureNotMatch                = "SignatureNotMatch"
+	PostBodyTooLarge                 = "PostBodyTooLarge"
+	PostBodyInvalid                  = "PostBodyInvalid" // deprecated
+	ProjectOrLogPoolNotExist         = "ProjectOrLogPoolNotExist"
+	UserNotExist                     = "UserNotExist"
+	MaxBulkSizeExceeded              = "MaxBulkSizeExceeded"
+	MaxKeyCountExceeded              = "MaxKeyCountExceeded"
+	MaxKeySizeExceeded               = "MaxKeySizeExceeded"
+	MaxValueSizeExceeded             = "MaxValueSizeExceeded"
+	MaxLogSizeExceeded               = "MaxLogSizeExceeded"
+	InvalidUtf8InKey                 = "InvalidUtf8InKey"
+	InvalidUtf8InValue               = "InvalidUtf8InValue"
+	HttpError                        = "HttpError"
+	SignatureError                   = "SignatureError"
+	CompressLz4Error                 = "CompressLz4Error"
+	UnknownError                     = "UnknownError"
+	RequestOpenAPIBodyOrParamInvalid = "RequestOpenAPIBodyOrParamInvalid"
+	InvalidRequest                   = "InvalidRequest"
+	JsonMarshalError                 = "JsonMarshalError"
+	JsonUnMarshalError               = "JsonUnMarshalError"
 )
 
 const (

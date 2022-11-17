@@ -10,6 +10,7 @@ import (
 	"io"
 	"io/ioutil"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -31,7 +32,7 @@ func newAdminClient(opts *ClientOptions, stat *Stat) *adminClient {
 func (o *adminClient) GetLogs(logInfoReq *LogInfoReq) (*LogInfoResp, error) {
 	var api = "/GetLogs"
 	if logInfoReq == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "LogInfoReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "LogInfoReq is nil", nil)
 	}
 	if err := logInfoReq.ValidateReq(); err != nil {
 		return nil, err
@@ -46,7 +47,7 @@ func (o *adminClient) GetLogs(logInfoReq *LogInfoReq) (*LogInfoResp, error) {
 func (o *adminClient) ListProjects(listProjReq *ListProjectReq) (*ListProjectResp, error) {
 	var api = "/ListProjects"
 	if listProjReq == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ListProjReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ListProjReq is nil", nil)
 	}
 	if err := listProjReq.ValidateReq(); err != nil {
 		return nil, err
@@ -61,7 +62,7 @@ func (o *adminClient) ListProjects(listProjReq *ListProjectReq) (*ListProjectRes
 func (o *adminClient) ListLogPools(listLogPoolReq *ListLogPoolReq) (*ListLogPoolResp, error) {
 	var api = "/ListLogPools"
 	if listLogPoolReq == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ListLogPoolReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ListLogPoolReq is nil", nil)
 	}
 	if err := listLogPoolReq.ValidateReq(); err != nil {
 		return nil, err
@@ -85,10 +86,10 @@ func (o *adminClient) GetUserStatus() (*UserInfoResp, error) {
 func (o *adminClient) DescribeProjectInfo(req *NameInfo) (*DescribeProjectResp, error) {
 	var api = "/DescribeProject"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "DescribeProjectReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DescribeProjectReq is nil", nil)
 	}
 	if req.ProjectName == "" {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ProjectName is null", nil)
 	}
 	var res = new(DescribeProjectResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
@@ -100,7 +101,7 @@ func (o *adminClient) DescribeProjectInfo(req *NameInfo) (*DescribeProjectResp, 
 func (o *adminClient) DescribeLogPool(req *NameInfo) (*DescribeLogPoolResp, error) {
 	var api = "/DescribeLogPool"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "DescribeProjectReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DescribeProjectReq is nil", nil)
 	}
 	if err := req.validate(); err != nil {
 		return nil, err
@@ -124,13 +125,13 @@ func (o *adminClient) CreateUser() (*ErrorResp, error) {
 func (o *adminClient) CreateProject(req *ProjectInfo) (*ErrorResp, error) {
 	var api = "/CreateProject"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "CreateProjectReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "CreateProjectReq is nil", nil)
 	}
 	if req.ProjectName == "" {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ProjectName is null", nil)
 	}
 	if req.Region == "" {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "Region is null", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "Region is null", nil)
 	}
 	var res = new(ErrorResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
@@ -142,16 +143,16 @@ func (o *adminClient) CreateProject(req *ProjectInfo) (*ErrorResp, error) {
 func (o *adminClient) CreateLogPool(req *LogPoolInfo) (*ErrorResp, error) {
 	var api = "/CreateLogPool"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "CreateLogPoolReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "CreateLogPoolReq is nil", nil)
 	}
 	if err := req.validate(); err != nil {
 		return nil, err
 	}
 	if req.Partitions <= 0 || req.Partitions > 64 {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "Partitions must be greater than 0 and less than 65", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "Partitions must be greater than 0 and less than 65", nil)
 	}
 	if req.RetentionDays <= 0 || req.RetentionDays > 3000 {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "RetentionDays must be greater than 0 and less than 3001", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "RetentionDays must be greater than 0 and less than 3001", nil)
 	}
 	var res = new(ErrorResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
@@ -163,10 +164,10 @@ func (o *adminClient) CreateLogPool(req *LogPoolInfo) (*ErrorResp, error) {
 func (o *adminClient) DeleteProject(req *ProjectInfo) (*ErrorResp, error) {
 	var api = "/DeleteProject"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "DeleteProjectReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DeleteProjectReq is nil", nil)
 	}
 	if req.ProjectName == "" {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ProjectName is null", nil)
 	}
 	var res = new(ErrorResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
@@ -178,7 +179,7 @@ func (o *adminClient) DeleteProject(req *ProjectInfo) (*ErrorResp, error) {
 func (o *adminClient) DeleteLogPool(req *LogPoolInfo) (*ErrorResp, error) {
 	var api = "/DeleteLogPool"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "DeleteLogPoolReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DeleteLogPoolReq is nil", nil)
 	}
 	if err := req.validate(); err != nil {
 		return nil, err
@@ -193,10 +194,10 @@ func (o *adminClient) DeleteLogPool(req *LogPoolInfo) (*ErrorResp, error) {
 func (o *adminClient) UpdateProject(req *ProjectInfo) (*ErrorResp, error) {
 	var api = "/UpdateProject"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "UpdateProjectReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "UpdateProjectReq is nil", nil)
 	}
 	if req.ProjectName == "" {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ProjectName is null", nil)
 	}
 	var res = new(ErrorResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
@@ -208,7 +209,7 @@ func (o *adminClient) UpdateProject(req *ProjectInfo) (*ErrorResp, error) {
 func (o *adminClient) UpdateLogPool(req *LogPoolInfo) (*ErrorResp, error) {
 	var api = "/UpdateLogPool"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "UpdateLogPoolReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "UpdateLogPoolReq is nil", nil)
 	}
 	if err := req.validate(); err != nil {
 		return nil, err
@@ -223,7 +224,7 @@ func (o *adminClient) UpdateLogPool(req *LogPoolInfo) (*ErrorResp, error) {
 func (o *adminClient) SetIndexTemplate(req *IndexTemplateReq) (*ErrorResp, error) {
 	var api = "/SetIndexTemplate"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "SetIndexTemplateReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "SetIndexTemplateReq is nil", nil)
 	}
 	if err := req.ValidateReq(); err != nil {
 		return nil, err
@@ -238,7 +239,7 @@ func (o *adminClient) SetIndexTemplate(req *IndexTemplateReq) (*ErrorResp, error
 func (o *adminClient) GetIndexTemplate(req *NameInfo) (*IndexTemplateResp, error) {
 	var api = "/GetIndexTemplate"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "GetIndexTemplateReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "GetIndexTemplateReq is nil", nil)
 	}
 	if err := req.validate(); err != nil {
 		return nil, err
@@ -253,7 +254,7 @@ func (o *adminClient) GetIndexTemplate(req *NameInfo) (*IndexTemplateResp, error
 func (o *adminClient) GetDynamicIndex(req *NameInfo) (*IndexTemplateResp, error) {
 	var api = "/GetDynamicIndex"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "GetIndexTemplateReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "GetIndexTemplateReq is nil", nil)
 	}
 	if err := req.validate(); err != nil {
 		return nil, err
@@ -286,10 +287,10 @@ func (o *adminClient) ListTagKeys() (*ListTagKeyResp, error) {
 func (o *adminClient) ListTagValues(req *TagInfo) (*ListTagValuesResp, error) {
 	var api = "/ListTagValues"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ListTagValuesReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ListTagValuesReq is nil", nil)
 	}
 	if req.Key == "" {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ListTagValues request key is empty", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ListTagValues request key is empty", nil)
 	}
 	var res = new(ListTagValuesResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
@@ -301,7 +302,7 @@ func (o *adminClient) ListTagValues(req *TagInfo) (*ListTagValuesResp, error) {
 func (o *adminClient) CreateDownloadTask(req *DownloadTaskReq) (*ErrorResp, error) {
 	var api = "/CreateDownloadTask"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "CreateDownloadTaskReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "CreateDownloadTaskReq is nil", nil)
 	}
 	if err := req.ValidateReq(); err != nil {
 		return nil, err
@@ -316,7 +317,7 @@ func (o *adminClient) CreateDownloadTask(req *DownloadTaskReq) (*ErrorResp, erro
 func (o *adminClient) ListDownloadTasks(req *ListDownloadTaskReq) (*ListDownloadTaskResp, error) {
 	var api = "/ListTagValues"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "ListDownloadTasksReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ListDownloadTasksReq is nil", nil)
 	}
 
 	if err := req.PageInfo.validate(); err != nil {
@@ -333,15 +334,15 @@ func (o *adminClient) ListDownloadTasks(req *ListDownloadTaskReq) (*ListDownload
 func (o *adminClient) GetDownloadUrls(req *DownloadUrlReq) (*DownloadUrlsResp, error) {
 	var api = "/GetDownloadUrls"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "GetDownloadUrlReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "GetDownloadUrlReq is nil", nil)
 	}
 
 	if req.ProjectName == "" {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "GetDownloadUrlReq ProjectName is null", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "GetDownloadUrlReq ProjectName is null", nil)
 	}
 
 	if req.DownloadID == "" {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "GetDownloadUrlReq DownloadID is null", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "GetDownloadUrlReq DownloadID is null", nil)
 	}
 
 	var res = new(DownloadUrlsResp)
@@ -370,8 +371,8 @@ func (o *adminClient) GetUsageFee(req *GetUsageFeeReq) (*GetUsageFeeResp, error)
 }
 
 func (o *adminClient) GetToken(expireTime int64) (*GetTokenResp, error) {
-	if expireTime < 0 {
-		return nil, apierr.New(RequestOpenAPIBodyInvalid, "GetToken ExpireTime must greater than 0", nil)
+	if expireTime <= 0 {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "GetToken ExpireTime must greater than 0", nil)
 	}
 	param := map[string]string{"ExpireTime": fmt.Sprintf("%d", expireTime)}
 	return o.getToken(param)
@@ -553,7 +554,14 @@ func (o *adminClient) cred() *credentials.Credentials {
 func makeApiEndPoint(u, api string) string {
 	// 简单方案
 	if isKOPUrl(u) {
-		return fmt.Sprintf("%s?Action=%s&Version=%s", u, api[1:], OpenAPIVersion)
+		uu, _ := url.Parse(api)
+		values := url.Values{}
+		values.Add("Action", uu.Path[1:])
+		values.Add("Version", OpenAPIVersion)
+		for k := range uu.Query() {
+			values.Add(k, uu.Query().Get(k))
+		}
+		return fmt.Sprintf("%s?%s", u, values.Encode())
 	}
 	return u + api
 }

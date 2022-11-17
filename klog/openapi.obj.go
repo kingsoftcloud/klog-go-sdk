@@ -28,7 +28,7 @@ type NameInfo struct {
 
 func (o *NameInfo) validate() error {
 	if o.ProjectName == "" || o.LogPoolName == "" {
-		return apierr.New(RequestOpenAPIBodyInvalid, "ProjectName or LogPoolName is null", nil)
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "ProjectName or LogPoolName is null", nil)
 	}
 	return nil
 }
@@ -40,7 +40,7 @@ type PageInfo struct {
 
 func (p *PageInfo) validate() error {
 	if p.Page < 0 || p.Size < 0 {
-		return apierr.New(RequestOpenAPIBodyInvalid, "page or size argument can't less than 0", nil)
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "page or size argument can't less than 0", nil)
 	}
 	return nil
 }
@@ -52,10 +52,10 @@ type TimeRangeInfo struct {
 
 func (o *TimeRangeInfo) validate() error {
 	if o.From == 0 || o.To == 0 {
-		return apierr.New(RequestOpenAPIBodyInvalid, "From or To is not set or is zero", nil)
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "From or To is not set or is zero", nil)
 	}
 	if o.From > o.To {
-		return apierr.New(RequestOpenAPIBodyInvalid, "From is greater than To", nil)
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "From is greater than To", nil)
 	}
 	return nil
 }
@@ -152,7 +152,7 @@ type DescribeProjectReq struct {
 
 func (o *DescribeProjectReq) ValidateReq() error {
 	if o.ProjectName == "" {
-		return apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "ProjectName is null", nil)
 	}
 	return nil
 }
@@ -170,7 +170,7 @@ func (o *ListLogPoolReq) ValidateReq() error {
 		return err
 	}
 	if o.ProjectName == "" {
-		return apierr.New(RequestOpenAPIBodyInvalid, "ProjectName is null", nil)
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "ProjectName is null", nil)
 	}
 	return nil
 }
@@ -234,12 +234,12 @@ type GetUsageFeeReq struct {
 func (o *GetUsageFeeReq) ValidateReq() error {
 	if o.From != "" {
 		if _, err := time.Parse(getUsageFeeTimePattern, o.From); err != nil {
-			return apierr.New(RequestOpenAPIBodyInvalid, "pattern of From in GetUsageFeeReq is not like yyyy-MM-dd", nil)
+			return apierr.New(RequestOpenAPIBodyOrParamInvalid, "pattern of From in GetUsageFeeReq is not like yyyy-MM-dd", nil)
 		}
 	}
 	if o.To != "" {
 		if _, err := time.Parse(getUsageFeeTimePattern, o.To); err != nil {
-			return apierr.New(RequestOpenAPIBodyInvalid, "pattern of To in GetUsageFeeReq is not like yyyy-MM-dd", nil)
+			return apierr.New(RequestOpenAPIBodyOrParamInvalid, "pattern of To in GetUsageFeeReq is not like yyyy-MM-dd", nil)
 		}
 	}
 	return nil
@@ -271,12 +271,12 @@ func (o *IndexTemplateReq) ValidateReq() error {
 		return err
 	}
 	if o.FullTextIndex == nil {
-		return apierr.New(RequestOpenAPIBodyInvalid, "FullTextIndex in IndexTemplate is null", nil)
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "FullTextIndex in IndexTemplate is null", nil)
 	}
 	if len(o.IndexFields) > 0 {
 		for _, indexField := range o.IndexFields {
 			if !sliceContains(supportIndexType, indexField.FieldType) {
-				return apierr.New(RequestOpenAPIBodyInvalid, fmt.Sprintf("your IndexFieldType:[%s] is unsupported, We only support:%+v", indexField.FieldType, supportIndexType), nil)
+				return apierr.New(RequestOpenAPIBodyOrParamInvalid, fmt.Sprintf("your IndexFieldType:[%s] is unsupported, We only support:%+v", indexField.FieldType, supportIndexType), nil)
 			}
 		}
 	}
@@ -443,11 +443,17 @@ type DownloadUrlsResp struct {
 
 type GetUsageFeeResp struct {
 	ErrorResp
-	SumPrice   float64
-	TimeSeries []int64
-	From       string
-	To         string
-	Metrics    []string
+	SumPrice float64
+	Data     []*UsageMetricInfo
+}
+
+type UsageMetricInfo struct {
+	MetricName     string
+	YesterdayUsage int64
+	DayToDayRatio  string
+	Output         []int64
+	Unit           string
+	Price          float64
 }
 
 type GetTokenResp struct {
