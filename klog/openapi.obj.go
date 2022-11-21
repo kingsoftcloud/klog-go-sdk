@@ -245,6 +245,29 @@ func (o *GetUsageFeeReq) ValidateReq() error {
 	return nil
 }
 
+type GetUsageReq struct {
+	Projects   []string
+	TimeSeries []int64
+	Data       []*UsageMetricInfo
+}
+
+type MonitorDataReq struct {
+	Service     string
+	ProjectName string
+	MetricNames []string
+	Period      int
+	LogPools    []string
+	StartTime   string
+	EndTime     string
+	PageSize    int
+	PageNumber  int
+}
+
+type DataHeatReq struct {
+	ProjectNames []string
+	LogPoolNames []string
+}
+
 type IndexTemplateReq struct {
 	NameInfo
 	FullTextIndex *FullTextIndex
@@ -454,10 +477,65 @@ type UsageMetricInfo struct {
 	Output         []int64
 	Unit           string
 	Price          float64
+	SpecialMetric  []*SpecialMetricInfo
+}
+
+type SpecialMetricInfo struct {
+	Code  string
+	Value int64
 }
 
 type GetTokenResp struct {
 	ErrorResp
 	Token    string
 	ExpireAt int64
+}
+
+type GetUsageResp struct {
+	ErrorResp
+	Projects   []string
+	TimeSeries []int64
+	Data       []*UsageMetricInfo
+}
+
+type MonitorDataResp struct {
+	ErrorResp
+	TotalCount int
+	PageSize   int
+	PageNumber int
+	DataPoints []*MonitorDataPoints
+}
+
+type MonitorDataPoints struct {
+	MetricName string
+	Points     []*MonitorDataPoint
+}
+
+type MonitorDataPoint struct {
+	Keys   *MonitorDataKeyValue
+	Values [][]int
+}
+
+type MonitorDataKeyValue struct {
+	LogPool string
+	Project string
+}
+
+type DataHeatResp struct {
+	ErrorResp
+	ProjectNames []string
+	LogPoolNames []string
+	HeatMetrics  []*DataHeatMetricInfo
+}
+
+type DataHeatMetricInfo struct {
+	MetricName string
+	ItemType   string
+	Metrics    []*DataHeatItemMetric
+}
+
+type DataHeatItemMetric struct {
+	Name    string
+	Value   string
+	Percent string
 }

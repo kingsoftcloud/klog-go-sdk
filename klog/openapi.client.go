@@ -378,7 +378,7 @@ func (o *adminClient) GetToken(expireTime int64) (*GetTokenResp, error) {
 	return o.getToken(param)
 }
 
-func (o *adminClient) GetTokenDefaultExpiretime() (*GetTokenResp, error) {
+func (o *adminClient) GetTokenDefaultExpiration() (*GetTokenResp, error) {
 	return o.getToken(nil)
 }
 
@@ -386,6 +386,49 @@ func (o *adminClient) getToken(param map[string]string) (*GetTokenResp, error) {
 	var api = "/GetToken"
 	var res = new(GetTokenResp)
 	if err := o.do(api, http.MethodGet, param, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) GetUsage(req *GetUsageReq) (*GetUsageResp, error) {
+	var api = "/GetUsage"
+	var res = new(GetUsageResp)
+	var reqInterface interface{} = req
+	if req == nil {
+		reqInterface = nil
+	}
+	if err := o.do(api, http.MethodPost, reqInterface, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) GetMonitorData(req *MonitorDataReq) (*MonitorDataResp, error) {
+	var api = "/GetMonitorData"
+	var res = new(MonitorDataResp)
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "MonitorDataReq is nil", nil)
+	}
+
+	if req.ProjectName == "" {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "MonitorDataReq ProjectName is null", nil)
+	}
+
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) GetDataHeat(req *DataHeatReq) (*DataHeatResp, error) {
+	var api = "/GetDataHeat"
+	var res = new(DataHeatResp)
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DataHeatReq is nil", nil)
+	}
+
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
 		return nil, err
 	}
 	return res, nil
