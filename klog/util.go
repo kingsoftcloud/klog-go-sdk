@@ -4,6 +4,7 @@ import (
 	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
 	"math"
 	"math/rand"
+	"reflect"
 	"time"
 )
 
@@ -45,4 +46,42 @@ func sliceContains(ss []string, x string) bool {
 		}
 	}
 	return false
+}
+
+func convertStruct2Map(s interface{}, tagName string) map[string]interface{} {
+	res := map[string]interface{}{}
+	v := reflect.ValueOf(s)
+
+	// 指针类型取值
+	if v.Kind() == reflect.Ptr {
+		v = v.Elem()
+	}
+
+	// 非struct类型不能转换
+	if v.Kind() != reflect.Struct {
+		return nil
+	}
+
+	t := v.Type()
+	for i := 0; i < v.NumField(); i++ {
+		fi := t.Field(i)
+
+		if fi.Anonymous && fi.IsExported() {
+			m := convertStruct2Map(v.Field(i).Interface(), tagName)
+
+			// 可能会覆盖前面的值，由遍历 field 的顺序决定
+			for k, vv := range m {
+				res[k] = vv
+			}
+		} else if fi.IsExported() {
+			if tagValue := fi.Tag.Get(tagName); tagValue != "" {
+				res[tagValue] = v.Field(i).Interface()
+			}
+		}
+	}
+	return res
+}
+
+func convertStruct2MapDefault(s interface{}) map[string]interface{} {
+	return convertStruct2Map(s, "json")
 }

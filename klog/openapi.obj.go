@@ -3,6 +3,7 @@ package klog
 import (
 	"fmt"
 	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
+	"regexp"
 	"time"
 )
 
@@ -19,6 +20,10 @@ type iStatusCode interface {
 type IKLogError interface {
 	SetErrorResp(ErrorResp)
 	GetErrorResp() ErrorResp
+}
+
+type mapConverter interface {
+	ConvertToMap() map[string]interface{}
 }
 
 type NameInfo struct {
@@ -127,9 +132,9 @@ type TagInfo struct {
 
 type ListProjectReq struct {
 	PageInfo
-	NameInfo
-	Tags   []*TagInfo
-	Region string
+	ProjectName string
+	Tags        []*TagInfo
+	Region      string
 }
 
 func (o *ListProjectReq) ValidateReq() error {
@@ -147,7 +152,7 @@ type ListLogPoolReq struct {
 }
 
 type DescribeProjectReq struct {
-	NameInfo
+	ProjectName string
 }
 
 func (o *DescribeProjectReq) ValidateReq() error {
@@ -175,17 +180,86 @@ func (o *ListLogPoolReq) ValidateReq() error {
 	return nil
 }
 
+type LogPolicyPageInfo struct {
+	PageIndex int64 `json:"pageIndex"`
+	PageSize  int64 `json:"pageSize"`
+}
+
+func (o *LogPolicyPageInfo) validate() error {
+	if o.PageIndex < 0 || o.PageSize < 0 {
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "DescribeLogPolicyReq PageSize or PageIndex can't less than 0", nil)
+	}
+	return nil
+}
+
 type LogPolicyReq struct {
-	Id            int64
-	Name          string
-	ProjectName   string
-	DashBoardId   string
-	DashBoardName string
-	Queries       []map[string]interface{}
-	ChannelParam  map[string]interface{}
-	Condition     string
-	ScheduleType  int64
-	FixInterval   string
+	Id              int64                    `json:"id"`
+	Name            string                   `json:"name"`
+	ProjectName     string                   `json:"projectName"`
+	DashBoardId     string                   `json:"dashBoardId"`
+	DashBoardName   string                   `json:"dashBoardName"`
+	Queries         []map[string]interface{} `json:"queries"`
+	ChannelParam    map[string]interface{}   `json:"channelParam"`
+	ChannelParams   string                   `json:"channelParams"`
+	Condition       string                   `json:"condition"`
+	ScheduleType    int64                    `json:"scheduleType"`
+	FixInterval     string                   `json:"fixInterval"`
+	DayOfWeek       int                      `json:"dayOfWeek"`
+	Hour            int                      `json:"hour"`
+	CronExpr        string                   `json:"cronExpr"`
+	NotifyThreshold int64                    `json:"notifyThreshold"`
+	NotifyInterval  int64                    `json:"notifyInterval"`
+	Remarks         string                   `json:"remarks"`
+	Enabled         int                      `json:"enabled"`
+	Idc             string                   `json:"idc"`
+}
+
+func (o *LogPolicyReq) ValidateReq() error {
+	if o.ScheduleType < 0 || o.ScheduleType > 4 {
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "LogPolicyReq ScheduleType can't greater than 4 or less than 0", nil)
+	}
+	if len(o.Name) < 1 || len(o.Name) > 64 {
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "LogPolicyReq Name length can't greater than 64 or less than 1", nil)
+	}
+	nameRegexp := regexp.MustCompile("[^a-z0-9A-Z\\p{Han}-_@#.]")
+	if ok := !nameRegexp.MatchString(o.Name); !ok {
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "LogPolicyReq Name is invalid format", nil)
+	}
+	return nil
+}
+
+type DescribeLogPolicyReq struct {
+	LogPolicyPageInfo
+	Query       string `json:"query"`
+	Enabled     int    `json:"enabled"`
+	ProjectName string `json:"projectName"`
+	DashboardId int64  `json:"dashboardId"`
+}
+
+func (o *DescribeLogPolicyReq) ConvertToMap() map[string]interface{} {
+	return convertStruct2MapDefault(o)
+}
+
+func (o *DescribeLogPolicyReq) ValidateReq() error {
+	return o.LogPolicyPageInfo.validate()
+}
+
+type RemoveLogPolicyReq struct {
+	PolicyIdList []int64 `json:"policyIdList"`
+}
+
+type DescribeLogHistoryReq struct {
+	LogPolicyPageInfo
+	Idc         string `json:"idc"`
+	PolicyId    int64  `json:"policyId"`
+	Start       int64  `json:"start"`
+	End         int64  `json:"end"`
+	Query       string `json:"query"`
+	ProjectName string `json:"projectName"`
+}
+
+func (o *DescribeLogHistoryReq) ConvertToMap() map[string]interface{} {
+	return convertStruct2MapDefault(o)
 }
 
 type DownloadTaskReq struct {
@@ -217,6 +291,9 @@ type ListDownloadTaskReq struct {
 }
 
 func (o *ListDownloadTaskReq) ValidateReq() error {
+	if err := o.NameInfo.validate(); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -304,6 +381,12 @@ func (o *IndexTemplateReq) ValidateReq() error {
 		}
 	}
 	return nil
+}
+
+type DashboardInfo struct {
+	DashboardId   int64
+	DashboardName string
+	ProjectName   string
 }
 
 type openAPIErrorResp struct {
@@ -538,4 +621,12 @@ type DataHeatItemMetric struct {
 	Name    string
 	Value   string
 	Percent string
+}
+
+type LogPolicyResp struct {
+	ErrorResp
+	Status     int         `json:"status"`
+	Message    string      `json:"message"`
+	TotalCount int         `json:"totalCount"`
+	Data       interface{} `json:"data"`
 }

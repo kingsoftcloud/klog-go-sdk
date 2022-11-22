@@ -315,7 +315,7 @@ func (o *adminClient) CreateDownloadTask(req *DownloadTaskReq) (*ErrorResp, erro
 }
 
 func (o *adminClient) ListDownloadTasks(req *ListDownloadTaskReq) (*ListDownloadTaskResp, error) {
-	var api = "/ListTagValues"
+	var api = "/ListDownloadTasks"
 	if req == nil {
 		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ListDownloadTasksReq is nil", nil)
 	}
@@ -374,7 +374,7 @@ func (o *adminClient) GetToken(expireTime int64) (*GetTokenResp, error) {
 	if expireTime <= 0 {
 		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "GetToken ExpireTime must greater than 0", nil)
 	}
-	param := map[string]string{"ExpireTime": fmt.Sprintf("%d", expireTime)}
+	param := map[string]interface{}{"ExpireTime": expireTime}
 	return o.getToken(param)
 }
 
@@ -382,7 +382,7 @@ func (o *adminClient) GetTokenDefaultExpiration() (*GetTokenResp, error) {
 	return o.getToken(nil)
 }
 
-func (o *adminClient) getToken(param map[string]string) (*GetTokenResp, error) {
+func (o *adminClient) getToken(param map[string]interface{}) (*GetTokenResp, error) {
 	var api = "/GetToken"
 	var res = new(GetTokenResp)
 	if err := o.do(api, http.MethodGet, param, res); err != nil {
@@ -434,6 +434,78 @@ func (o *adminClient) GetDataHeat(req *DataHeatReq) (*DataHeatResp, error) {
 	return res, nil
 }
 
+func (o *adminClient) CreateLogPolicy(req *LogPolicyReq) (*LogPolicyResp, error) {
+	var api = "/CreateLogPolicy"
+	var res = new(LogPolicyResp)
+
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "LogPolicyReq is nil", nil)
+	}
+
+	if err := req.ValidateReq(); err != nil {
+		return nil, err
+	}
+
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) ModifyLogPolicy(req *LogPolicyReq) (*LogPolicyResp, error) {
+	var api = "/ModifyLogPolicy"
+	var res = new(LogPolicyResp)
+
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "LogPolicyReq is nil", nil)
+	}
+
+	if err := o.do(api, http.MethodPut, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) DescribeLogPolicy(req *DescribeLogPolicyReq) (*LogPolicyResp, error) {
+	var api = "/DescribeLogPolicy"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DescribeLogPolicyReq is nil", nil)
+	}
+	if err := req.ValidateReq(); err != nil {
+		return nil, err
+	}
+	var res = new(LogPolicyResp)
+	if err := o.do(api, http.MethodGet, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) RemoveLogPolicy(req *RemoveLogPolicyReq) (*LogPolicyResp, error) {
+	var api = "/RemoveLogPolicy"
+	var reqInterface interface{} = req
+	if req == nil {
+		reqInterface = nil
+	}
+	var res = new(LogPolicyResp)
+	if err := o.do(api, http.MethodPost, reqInterface, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) DescribeLogHistory(req *DescribeLogHistoryReq) (*LogPolicyResp, error) {
+	var api = "/DescribeLogHistory"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "RemoveLogPolicyReq is nil", nil)
+	}
+	var res = new(LogPolicyResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
 func (o *adminClient) do(api, method string, params interface{}, res interface{}) error {
 	var req *http.Request
 	var err error
@@ -445,7 +517,12 @@ func (o *adminClient) do(api, method string, params interface{}, res interface{}
 		req, err = o.newPutReq(api, params)
 	case http.MethodGet:
 		if params != nil {
-			req, err = o.newGetReq(api, params.(map[string]string))
+			if c, ok := params.(mapConverter); ok {
+				param := c.ConvertToMap()
+				req, err = o.newGetReq(api, param)
+			} else {
+				req, err = o.newGetReq(api, params.(map[string]interface{}))
+			}
 		} else {
 			req, err = o.newGetReq(api, nil)
 		}
@@ -495,7 +572,7 @@ func (o *adminClient) newPutReq(api string, body interface{}) (*http.Request, er
 	return o.newReq(http.MethodPut, api, body)
 }
 
-func (o *adminClient) newGetReq(api string, params map[string]string) (*http.Request, error) {
+func (o *adminClient) newGetReq(api string, params map[string]interface{}) (*http.Request, error) {
 	b := strings.Builder{}
 	b.WriteString(api)
 	var paramLen, idx = len(params), 0
@@ -506,7 +583,7 @@ func (o *adminClient) newGetReq(api string, params map[string]string) (*http.Req
 			}
 			b.WriteString(k)
 			b.WriteString("=")
-			b.WriteString(v)
+			b.WriteString(fmt.Sprintf("%v", v))
 			idx++
 			if idx != paramLen {
 				b.WriteRune('&')
@@ -549,7 +626,7 @@ func (o *adminClient) newReq(method, api string, body interface{}) (*http.Reques
 
 func (o *adminClient) doReq(req *http.Request) (*[]byte, int, error) {
 	requestId := req.Header.Get(HeaderRequestId)
-	o.logger().Debugf("adminClient.doReq do api:[%s] requestId:[%s]", req.URL.RequestURI(), requestId)
+	o.logger().Debugf("adminClient.doReq request uri: [%s] requestId:[%s]", req.URL.RequestURI(), requestId)
 	resp, err := o.opts.HTTPClient.Do(req)
 	if err != nil {
 		return nil, SDKInternalErrorStatusCode, apierr.New(HttpError, err.Error(), err)
