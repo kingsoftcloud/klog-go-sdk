@@ -157,7 +157,7 @@ type DescribeProjectReq struct {
 
 func (o *DescribeProjectReq) ValidateReq() error {
 	if o.ProjectName == "" {
-		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "ProjectName is null", nil)
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "DescribeProjectReq ProjectName is null", nil)
 	}
 	return nil
 }
@@ -175,7 +175,7 @@ func (o *ListLogPoolReq) ValidateReq() error {
 		return err
 	}
 	if o.ProjectName == "" {
-		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "ProjectName is null", nil)
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "ListLogPoolReq ProjectName is null", nil)
 	}
 	return nil
 }
@@ -387,6 +387,80 @@ type DashboardInfo struct {
 	DashboardId   int64
 	DashboardName string
 	ProjectName   string
+	Charts        []*ChartInfo
+	CreateTime    string
+	UpdateTime    string
+}
+
+type ListDashboardsReq struct {
+	PageInfo
+	DashboardInfo
+}
+
+func (o *ListDashboardsReq) ValidateReq() error {
+	if err := o.PageInfo.validate(); err != nil {
+		return err
+	}
+	if o.ProjectName == "" {
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "ListDashboardsReq ProjectName is null", nil)
+	}
+	return nil
+}
+
+type ChartIdInfo struct {
+	ChartId *int64
+}
+
+type DashboardIdInfo struct {
+	DashboardId *int64
+}
+
+func (o *DashboardIdInfo) validate() error {
+	if o.DashboardId == nil {
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "dashboardId is nil", nil)
+	}
+	return nil
+}
+
+type DeleteDashboardReq struct {
+	DashboardIdInfo
+}
+
+type DescribeDashboardReq struct {
+	DashboardIdInfo
+}
+
+type UpdateDashboardReq struct {
+	DashboardIdInfo
+	DashboardName string
+	ProjectName   string
+	Charts        []*ChartInfo
+}
+
+func (o *UpdateDashboardReq) ValidateReq() error {
+	if err := o.DashboardIdInfo.validate(); err != nil {
+		return err
+	}
+	if o.Charts == nil || len(o.Charts) == 0 {
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "UpdateDashboardReq charts is nil", nil)
+	}
+	return nil
+}
+
+type ChartInfo struct {
+	DashboardId *int64           `json:"DashboardId"`
+	ChartName   string           `json:"ChartName"`
+	ChartType   string           `json:"ChartType"`
+	Search      *ChartSearchInfo `json:"Search"`
+	CreateTime  string           `json:"CreateTime"`
+	UpdateTime  string           `json:"UpdateTime"`
+	Display     string           `json:"Display"`
+}
+
+type ChartSearchInfo struct {
+	LogPoolName string `json:"LogPoolName"`
+	TimeRange   string `json:"TimeRange"`
+	Query       string `json:"Query"`
 }
 
 type openAPIErrorResp struct {
@@ -629,4 +703,25 @@ type LogPolicyResp struct {
 	Message    string      `json:"message"`
 	TotalCount int         `json:"totalCount"`
 	Data       interface{} `json:"data"`
+}
+
+type ListDashboardResp struct {
+	ErrorResp
+	ListRespInfo
+	Dashboards []*DashboardInfo
+}
+
+type DescribeDashboardResp struct {
+	ErrorResp
+	DashboardInfo
+}
+
+type DashboardIdResp struct {
+	ErrorResp
+	DashboardIdInfo
+}
+
+type ChartIdResp struct {
+	ErrorResp
+	ChartIdInfo
 }

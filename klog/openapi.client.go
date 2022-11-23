@@ -266,6 +266,142 @@ func (o *adminClient) GetDynamicIndex(req *NameInfo) (*IndexTemplateResp, error)
 	return res, nil
 }
 
+func (o *adminClient) CreateDashboard(req *DashboardInfo) (*DashboardIdResp, error) {
+	var api = "/CreateDashboard"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "CreateDashboardReq is nil", nil)
+	}
+	if req.ProjectName == "" {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ProjectName is null", nil)
+	}
+	if req.DashboardName == "" {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DashboardName is null", nil)
+	}
+	var res = new(DashboardIdResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) ListDashboards(req *ListDashboardsReq) (*ListDashboardResp, error) {
+	var api = "/ListDashboards"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ListDashboardsReq is nil", nil)
+	}
+	if err := req.ValidateReq(); err != nil {
+		return nil, err
+	}
+	var res = new(ListDashboardResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) DeleteDashboard(req *DeleteDashboardReq) (*ErrorResp, error) {
+	var api = "/DeleteDashboard"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DeleteDashboardReq is nil", nil)
+	}
+	if err := req.validate(); err != nil {
+		return nil, err
+	}
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) DescribeDashboard(req *DescribeDashboardReq) (*DescribeDashboardResp, error) {
+	var api = "/DescribeDashboard"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DeleteDashboardReq is nil", nil)
+	}
+
+	if err := req.validate(); err != nil {
+		return nil, err
+	}
+
+	var res = new(DescribeDashboardResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) UpdateDashboardName(req *UpdateDashboardReq) (*ErrorResp, error) {
+	var api = "/UpdateDashboardName"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "UpdateDashboardReq is nil", nil)
+	}
+	if req.DashboardName == "" || req.DashboardId == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "UpdateDashboardReq dashboardName or dashboardId is nil", nil)
+	}
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) UpdateDashboard(req *UpdateDashboardReq) (*ErrorResp, error) {
+	var api = "/UpdateDashboard"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "UpdateDashboardReq is nil", nil)
+	}
+	if err := req.ValidateReq(); err != nil {
+		return nil, err
+	}
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) CreateChart(req *ChartInfo) (*ChartIdResp, error) {
+	var api = "/CreateChart"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "CreateChartReq is nil", nil)
+	}
+	var res = new(ChartIdResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) DeleteChart(req *ChartInfo) (*ErrorResp, error) {
+	var api = "/DeleteChart"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DeleteChartReq is nil", nil)
+	}
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) UpdateChart(req *ChartInfo) (*ErrorResp, error) {
+	var api = "/UpdateChart"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "UpdateChartReq is nil", nil)
+	}
+
+	if req.ChartType == "" || req.Search == nil || req.Display == "" {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "UpdateChartReq Search or Display or ChartType param is nil", nil)
+	}
+
+	var res = new(ErrorResp)
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
 func (o *adminClient) ListIamProjects() (*ListIamProjectsResp, error) {
 	var api = "/ListIamProjects"
 	var res = new(ListIamProjectsResp)
