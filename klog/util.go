@@ -5,6 +5,7 @@ import (
 	"math"
 	"math/rand"
 	"reflect"
+	"strings"
 	"time"
 )
 
@@ -74,12 +75,53 @@ func convertStruct2Map(s interface{}, tagName string) map[string]interface{} {
 				res[k] = vv
 			}
 		} else if fi.IsExported() {
-			if tagValue := fi.Tag.Get(tagName); tagValue != "" {
-				res[tagValue] = v.Field(i).Interface()
+			tagValue := fi.Tag.Get(tagName)
+			if tagValue != "" {
+				if !isEmptyValue(v.Field(i)) && strings.Contains(tagValue, ",omitempty") {
+					idx := strings.Index(tagValue, ",omitempty")
+					res[tagValue[:idx]] = v.Field(i).Interface()
+				}
+
+				if !strings.Contains(tagValue, ",omitempty") {
+					res[tagValue] = v.Field(i).Interface()
+				}
 			}
 		}
 	}
 	return res
+}
+
+func getKind(val reflect.Value) reflect.Kind {
+	kind := val.Kind()
+
+	switch {
+	case kind >= reflect.Int && kind <= reflect.Int64:
+		return reflect.Int
+	case kind >= reflect.Uint && kind <= reflect.Uint64:
+		return reflect.Uint
+	case kind >= reflect.Float32 && kind <= reflect.Float64:
+		return reflect.Float32
+	default:
+		return kind
+	}
+}
+
+func isEmptyValue(v reflect.Value) bool {
+	switch getKind(v) {
+	case reflect.Array, reflect.Map, reflect.Slice, reflect.String:
+		return v.Len() == 0
+	case reflect.Bool:
+		return !v.Bool()
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return v.Int() == 0
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr:
+		return v.Uint() == 0
+	case reflect.Float32, reflect.Float64:
+		return v.Float() == 0
+	case reflect.Interface, reflect.Ptr:
+		return v.IsNil()
+	}
+	return false
 }
 
 func convertStruct2MapDefault(s interface{}) map[string]interface{} {

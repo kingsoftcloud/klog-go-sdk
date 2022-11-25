@@ -124,6 +124,10 @@ type LogPoolInfo struct {
 	UpdateTime    string
 }
 
+func NewLogPoolInfo(projectName, logPoolName string, partitions, retentionDays int) *LogPoolInfo {
+	return &LogPoolInfo{NameInfo: NameInfo{ProjectName: projectName, LogPoolName: logPoolName}, RetentionDays: retentionDays, Partitions: partitions}
+}
+
 type TagInfo struct {
 	Id    int64
 	Key   string
@@ -181,8 +185,8 @@ func (o *ListLogPoolReq) ValidateReq() error {
 }
 
 type LogPolicyPageInfo struct {
-	PageIndex int64 `json:"pageIndex"`
-	PageSize  int64 `json:"pageSize"`
+	PageIndex int64 `json:"pageIndex,omitempty"`
+	PageSize  int64 `json:"pageSize,omitempty"`
 }
 
 func (o *LogPolicyPageInfo) validate() error {
@@ -192,29 +196,40 @@ func (o *LogPolicyPageInfo) validate() error {
 	return nil
 }
 
-type LogPolicyReq struct {
-	Id              int64                    `json:"id"`
-	Name            string                   `json:"name"`
-	ProjectName     string                   `json:"projectName"`
-	DashBoardId     string                   `json:"dashBoardId"`
-	DashBoardName   string                   `json:"dashBoardName"`
-	Queries         []map[string]interface{} `json:"queries"`
-	ChannelParam    map[string]interface{}   `json:"channelParam"`
-	ChannelParams   string                   `json:"channelParams"`
-	Condition       string                   `json:"condition"`
-	ScheduleType    int64                    `json:"scheduleType"`
-	FixInterval     string                   `json:"fixInterval"`
-	DayOfWeek       int                      `json:"dayOfWeek"`
-	Hour            int                      `json:"hour"`
-	CronExpr        string                   `json:"cronExpr"`
-	NotifyThreshold int64                    `json:"notifyThreshold"`
-	NotifyInterval  int64                    `json:"notifyInterval"`
-	Remarks         string                   `json:"remarks"`
-	Enabled         int                      `json:"enabled"`
-	Idc             string                   `json:"idc"`
+type LogPolicyInfo struct {
+	Id              int64                  `json:"id"`
+	Name            string                 `json:"name"`
+	ProjectName     string                 `json:"projectName"`
+	DashboardId     string                 `json:"dashboardId"`
+	DashBoardName   string                 `json:"dashBoardName"`
+	Queries         []*LogQuery            `json:"queries"`
+	ChannelParam    *LogPolicyChannelParam `json:"channelParam"`
+	ChannelParams   string                 `json:"channelParams"`
+	Condition       string                 `json:"condition"`
+	ScheduleType    int64                  `json:"scheduleType"`
+	FixInterval     string                 `json:"fixInterval"`
+	DayOfWeek       int                    `json:"dayOfWeek"`
+	Hour            int                    `json:"hour"`
+	CronExpr        string                 `json:"cronExpr"`
+	NotifyThreshold int64                  `json:"notifyThreshold"`
+	NotifyInterval  int64                  `json:"notifyInterval"`
+	Remarks         string                 `json:"remarks"`
+	Status          *bool                  `json:"-"`
+	Enabled         int                    `json:"enabled"`
+	Idc             string                 `json:"idc"`
 }
 
-func (o *LogPolicyReq) ValidateReq() error {
+func (o *LogPolicyInfo) setstatus() {
+	if o.Status != nil {
+		if *o.Status {
+			o.Enabled = 1
+		} else {
+			o.Enabled = 2
+		}
+	}
+}
+
+func (o *LogPolicyInfo) ValidateReq() error {
 	if o.ScheduleType < 0 || o.ScheduleType > 4 {
 		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "LogPolicyReq ScheduleType can't greater than 4 or less than 0", nil)
 	}
@@ -225,7 +240,29 @@ func (o *LogPolicyReq) ValidateReq() error {
 	if ok := !nameRegexp.MatchString(o.Name); !ok {
 		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "LogPolicyReq Name is invalid format", nil)
 	}
+	o.setstatus()
 	return nil
+}
+
+type LogPolicyChannelParam struct {
+	UsrgrpId     float64 `json:"usrgrpId"`
+	UsrgrpName   string  `json:"usrgrpName"`
+	ChannelType  float64 `json:"channelType"`
+	CallBackUrl  string  `json:"callbackUrl"`
+	SmsContent   string  `json:"smsContent"`
+	EmailContent string  `json:"emailContent"`
+}
+
+type LogQuery struct {
+	Id           float64 `json:"id"`
+	PolicyId     float64 `json:"policyId" `
+	GraphId      float64 `json:"graphId" `
+	GraphName    string  `json:"graphName" `
+	Query        string  `json:"query" `
+	Start        string  `json:"start"`
+	End          string  `json:"end"`
+	LogPoolName  string  `json:"logPoolName"`
+	TimeSpanType string  `json:"timeSpanType"`
 }
 
 type DescribeLogPolicyReq struct {
@@ -259,6 +296,31 @@ type DescribeLogHistoryReq struct {
 }
 
 func (o *DescribeLogHistoryReq) ConvertToMap() map[string]interface{} {
+	return convertStruct2MapDefault(o)
+}
+
+type AlarmLogPolicyStatusReq struct {
+	PolicyId int64 `json:"policyId"`
+	Enabled  int   `json:"enabled"`
+}
+
+func NewAlarmLogPolicyStatusReq(enabled bool, policyId int64) *AlarmLogPolicyStatusReq {
+	res := &AlarmLogPolicyStatusReq{PolicyId: policyId}
+	if enabled {
+		res.Enabled = 1
+	} else {
+		res.Enabled = 2
+	}
+	return res
+}
+
+type AlarmStatisticReq struct {
+	PolicyId int64 `json:"policyId"`
+	Start    int64 `json:"start"`
+	End      int64 `json:"end"`
+}
+
+func (o *AlarmStatisticReq) ConvertToMap() map[string]interface{} {
 	return convertStruct2MapDefault(o)
 }
 
@@ -352,6 +414,10 @@ type IndexTemplateReq struct {
 	IndexStatus   bool
 }
 
+func NewIndexTemplateReq(projectName, logPoolName string, fullTextIndex *FullTextIndex, indexStatus bool) *IndexTemplateReq {
+	return &IndexTemplateReq{NameInfo: NameInfo{ProjectName: projectName, LogPoolName: logPoolName}, FullTextIndex: fullTextIndex, IndexStatus: indexStatus}
+}
+
 type FullTextIndex struct {
 	Chinese   bool
 	Lowercase bool
@@ -411,35 +477,24 @@ type ChartIdInfo struct {
 	ChartId *int64
 }
 
-type DashboardIdInfo struct {
+type DeleteDashboardReq struct {
 	DashboardId *int64
 }
 
-func (o *DashboardIdInfo) validate() error {
-	if o.DashboardId == nil {
-		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "dashboardId is nil", nil)
-	}
-	return nil
-}
-
-type DeleteDashboardReq struct {
-	DashboardIdInfo
-}
-
 type DescribeDashboardReq struct {
-	DashboardIdInfo
+	DashboardId *int64
 }
 
 type UpdateDashboardReq struct {
-	DashboardIdInfo
+	DashboardId   *int64
 	DashboardName string
 	ProjectName   string
 	Charts        []*ChartInfo
 }
 
 func (o *UpdateDashboardReq) ValidateReq() error {
-	if err := o.DashboardIdInfo.validate(); err != nil {
-		return err
+	if o.DashboardId == nil {
+		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "dashboardId is nil", nil)
 	}
 	if o.Charts == nil || len(o.Charts) == 0 {
 		return apierr.New(RequestOpenAPIBodyOrParamInvalid, "UpdateDashboardReq charts is nil", nil)
@@ -705,6 +760,50 @@ type LogPolicyResp struct {
 	Data       interface{} `json:"data"`
 }
 
+// type DescribeLogPolicyResp struct {
+// 	LogPolicyResp
+// 	Data struct {
+// 		Code          string           `json:"code"`
+// 		LogPolicyList []*LogPolicyInfo `json:"logPolicyList,omitempty"`
+// 		TotalCount    int64            `json:"totalCount"`
+// 		Message       string           `json:"message"`
+// 	} `json:"data"`
+// }
+//
+// type DescribeLogHistoryResp struct {
+// 	LogPolicyResp
+// 	Data []*LogHistory `json:"data"`
+// }
+
+type LogHistory struct {
+	Id            float64 `json:"id"`
+	PolicyId      float64 `json:"policyId"`
+	ProjectName   string  `json:"projectName"`
+	LogPoolName   string  `json:"logPoolName"`
+	DashboardId   string  `json:"dashboardId" `
+	DashboardName string  `json:"dashboardName"`
+	Name          string  `json:"alertName" `
+	ExecuteTime   float64 `json:"executeTime" `
+	Condition     string  `json:"condition" `
+	NotifyStatus  string  `json:"notifyStatus"`
+	Status        string  `json:"status" `
+	IsTrigger     bool    `json:"isTrigger"`
+	Reason        string  `json:"reason"`
+	CreateTime    float64 `json:"createtime"`
+}
+
+// type DescribeAlertStatisticsResp struct {
+// 	LogPolicyResp
+// 	Data []*LogStatistics `json:"data,omitempty"`
+// }
+
+type LogStatistics struct {
+	AlarmCount  int64  `json:"alarmCount"`
+	NotifyCount int64  `json:"notifyCount"`
+	AlarmDod    string `json:"alarmDod"`
+	NofityDod   string `json:"notifyDod"`
+}
+
 type ListDashboardResp struct {
 	ErrorResp
 	ListRespInfo
@@ -718,10 +817,22 @@ type DescribeDashboardResp struct {
 
 type DashboardIdResp struct {
 	ErrorResp
-	DashboardIdInfo
+	DashboardId *int64
 }
 
 type ChartIdResp struct {
 	ErrorResp
 	ChartIdInfo
+}
+
+type UserGroupResp struct {
+	ErrorResp
+	UserGrpList []*UserGrpList `json:"userGrpList"`
+	TotalCount  int            `json:"totalCount"`
+}
+
+type UserGrpList struct {
+	UsrGrpID  int    `json:"usrGrpId"`
+	Name      string `json:"name"`
+	UserCount int    `json:"userCount"`
 }

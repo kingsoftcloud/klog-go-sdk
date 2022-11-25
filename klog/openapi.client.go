@@ -29,46 +29,46 @@ func newAdminClient(opts *ClientOptions, stat *Stat) *adminClient {
 	return o
 }
 
-func (o *adminClient) GetLogs(logInfoReq *LogInfoReq) (*LogInfoResp, error) {
+func (o *adminClient) GetLogs(req *LogInfoReq) (*LogInfoResp, error) {
 	var api = "/GetLogs"
-	if logInfoReq == nil {
+	if req == nil {
 		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "LogInfoReq is nil", nil)
 	}
-	if err := logInfoReq.ValidateReq(); err != nil {
+	if err := req.ValidateReq(); err != nil {
 		return nil, err
 	}
 	var res = new(LogInfoResp)
-	if err := o.do(api, http.MethodPost, logInfoReq, res); err != nil {
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
 		return nil, err
 	}
 	return res, nil
 }
 
-func (o *adminClient) ListProjects(listProjReq *ListProjectReq) (*ListProjectResp, error) {
+func (o *adminClient) ListProjects(req *ListProjectReq) (*ListProjectResp, error) {
 	var api = "/ListProjects"
-	if listProjReq == nil {
+	if req == nil {
 		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ListProjReq is nil", nil)
 	}
-	if err := listProjReq.ValidateReq(); err != nil {
+	if err := req.ValidateReq(); err != nil {
 		return nil, err
 	}
 	var res = new(ListProjectResp)
-	if err := o.do(api, http.MethodPost, listProjReq, res); err != nil {
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
 		return nil, err
 	}
 	return res, nil
 }
 
-func (o *adminClient) ListLogPools(listLogPoolReq *ListLogPoolReq) (*ListLogPoolResp, error) {
+func (o *adminClient) ListLogPools(req *ListLogPoolReq) (*ListLogPoolResp, error) {
 	var api = "/ListLogPools"
-	if listLogPoolReq == nil {
+	if req == nil {
 		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ListLogPoolReq is nil", nil)
 	}
-	if err := listLogPoolReq.ValidateReq(); err != nil {
+	if err := req.ValidateReq(); err != nil {
 		return nil, err
 	}
 	var res = new(ListLogPoolResp)
-	if err := o.do(api, http.MethodPost, listLogPoolReq, res); err != nil {
+	if err := o.do(api, http.MethodPost, req, res); err != nil {
 		return nil, err
 	}
 	return res, nil
@@ -304,8 +304,8 @@ func (o *adminClient) DeleteDashboard(req *DeleteDashboardReq) (*ErrorResp, erro
 	if req == nil {
 		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DeleteDashboardReq is nil", nil)
 	}
-	if err := req.validate(); err != nil {
-		return nil, err
+	if req.DashboardId == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "dashboardId is nil", nil)
 	}
 	var res = new(ErrorResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
@@ -319,11 +319,9 @@ func (o *adminClient) DescribeDashboard(req *DescribeDashboardReq) (*DescribeDas
 	if req == nil {
 		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DeleteDashboardReq is nil", nil)
 	}
-
-	if err := req.validate(); err != nil {
-		return nil, err
+	if req.DashboardId == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "dashboardId is nil", nil)
 	}
-
 	var res = new(DescribeDashboardResp)
 	if err := o.do(api, http.MethodPost, req, res); err != nil {
 		return nil, err
@@ -570,12 +568,12 @@ func (o *adminClient) GetDataHeat(req *DataHeatReq) (*DataHeatResp, error) {
 	return res, nil
 }
 
-func (o *adminClient) CreateLogPolicy(req *LogPolicyReq) (*LogPolicyResp, error) {
+func (o *adminClient) CreateLogPolicy(req *LogPolicyInfo) (*LogPolicyResp, error) {
 	var api = "/CreateLogPolicy"
 	var res = new(LogPolicyResp)
 
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "LogPolicyReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "CreateLogPolicyReq is nil", nil)
 	}
 
 	if err := req.ValidateReq(); err != nil {
@@ -588,12 +586,12 @@ func (o *adminClient) CreateLogPolicy(req *LogPolicyReq) (*LogPolicyResp, error)
 	return res, nil
 }
 
-func (o *adminClient) ModifyLogPolicy(req *LogPolicyReq) (*LogPolicyResp, error) {
+func (o *adminClient) ModifyLogPolicy(req *LogPolicyInfo) (*LogPolicyResp, error) {
 	var api = "/ModifyLogPolicy"
 	var res = new(LogPolicyResp)
 
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "LogPolicyReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "ModifyLogPolicyReq is nil", nil)
 	}
 
 	if err := o.do(api, http.MethodPut, req, res); err != nil {
@@ -633,10 +631,43 @@ func (o *adminClient) RemoveLogPolicy(req *RemoveLogPolicyReq) (*LogPolicyResp, 
 func (o *adminClient) DescribeLogHistory(req *DescribeLogHistoryReq) (*LogPolicyResp, error) {
 	var api = "/DescribeLogHistory"
 	if req == nil {
-		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "RemoveLogPolicyReq is nil", nil)
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "DescribeLogHistoryReq is nil", nil)
 	}
 	var res = new(LogPolicyResp)
-	if err := o.do(api, http.MethodPost, req, res); err != nil {
+	if err := o.do(api, http.MethodGet, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) EnableDisableLogPolicy(req *AlarmLogPolicyStatusReq) (*LogPolicyResp, error) {
+	var api = "/EnableDisableLogPolicy"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "AlarmLogPolicyStatusReq is nil", nil)
+	}
+	var res = new(LogPolicyResp)
+	if err := o.do(api, http.MethodPut, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) DescribeAlertStatistics(req *AlarmStatisticReq) (*LogPolicyResp, error) {
+	var api = "/DescribeAlertStatistics"
+	if req == nil {
+		return nil, apierr.New(RequestOpenAPIBodyOrParamInvalid, "AlarmStatisticReq is nil", nil)
+	}
+	var res = new(LogPolicyResp)
+	if err := o.do(api, http.MethodGet, req, res); err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+func (o *adminClient) GetUserGroup() (*UserGroupResp, error) {
+	var api = "/GetUserGroup"
+	var res = new(UserGroupResp)
+	if err := o.do(api, http.MethodGet, nil, res); err != nil {
 		return nil, err
 	}
 	return res, nil
