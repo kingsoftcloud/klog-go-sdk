@@ -23,8 +23,8 @@ func TestSignatureV4(t *testing.T) {
 	req.Header.Set("x-klog-signature-method", "hmac-sha1")
 	req.Header.Set("x-klog-compress-type", "lz4")
 	req.Header.Set("Date", time.Now().UTC().Format(http.TimeFormat))
-	var ak = "AKLThvkToVyFR5y7CmcELNiKsA"
-	var sk = "OC1Zn9Vf0eInm7/tQ1NqZslSFnsSFPkQeKDvIsuvY7s+eO9+ySrYySV5mtOE76ZqxQ=="
+	var ak = ""
+	var sk = ""
 	sc := credentials.NewStaticCredentials(ak, sk, "")
 	if err := signatureV4(sc, "inner", req, r); err != nil {
 		t.Fatalf(err.Error())
