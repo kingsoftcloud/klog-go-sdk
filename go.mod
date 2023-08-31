@@ -11,6 +11,7 @@ require (
 )
 
 require (
+	github.com/bwmarrin/snowflake v0.3.0 // indirect
 	github.com/davecgh/go-spew v1.1.0 // indirect
 	github.com/google/go-cmp v0.5.6 // indirect
 	github.com/jmespath/go-jmespath v0.4.0 // indirect

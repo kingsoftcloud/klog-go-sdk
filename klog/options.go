@@ -3,6 +3,7 @@ package klog
 import (
 	"fmt"
 	"gitee.com/klogsdk/klog-go-sdk/credentials"
+	"math/rand"
 	"net"
 	"net/http"
 	"time"
@@ -43,6 +44,9 @@ type ClientOptions struct {
 
 	// 标识上报的app名字，非必填
 	AppName string
+
+	// 机器ID
+	MachineId int
 }
 
 func (o *ClientOptions) init() {
@@ -88,4 +92,8 @@ func (o *ClientOptions) init() {
 	}
 
 	o.AppName = fmt.Sprintf("%s_%s", SDKVersion, o.AppName)
+
+	if o.MachineId <= 0 || o.MachineId > 1023 {
+		o.MachineId = rand.Intn(1023) + 1
+	}
 }

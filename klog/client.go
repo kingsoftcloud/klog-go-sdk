@@ -20,19 +20,21 @@ func NewClient(options *ClientOptions) *Client {
 
 // Push 异步发送一条log
 // 如果返回error，表示日志大小、编码等不符合要求
-func (o *Client) Push(projectName, logPoolName string, log *Log) error {
-	return o.worker.push(projectName, logPoolName, log)
+// source: 来源，如主机名或IP
+// filename: 日志文件名
+func (o *Client) Push(projectName, logPoolName, source, filename string, log *Log) error {
+	return o.worker.push(projectName, logPoolName, source, filename, log)
 }
 
 // PushString 是 Push 的一个便利用法。
-func (o *Client) PushString(projectName, logPoolName, message string, timestamp int64) error {
+func (o *Client) PushString(projectName, logPoolName, message, source, filename string, timestamp int64) error {
 	log := &Log{
 		Time: timestamp,
 		Contents: []*Log_Content{
 			{Key: "message", Value: message},
 		},
 	}
-	return o.Push(projectName, logPoolName, log)
+	return o.Push(projectName, logPoolName, source, filename, log)
 }
 
 // Stop 用于程序退出

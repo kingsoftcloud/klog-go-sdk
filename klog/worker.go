@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
+	"github.com/bwmarrin/snowflake"
 	"github.com/golang/protobuf/proto"
 	"github.com/pierrec/lz4/v4"
 	"io/ioutil"
@@ -34,6 +35,7 @@ type worker struct {
 	wg              *sync.WaitGroup
 	ctx             context.Context
 	cancel          context.CancelFunc
+	idGenerator     *snowflake.Node
 }
 
 type event struct {
@@ -59,6 +61,8 @@ func newWorker(options *ClientOptions, stat *Stat) *worker {
 	if options.DownSampleRate > 0 {
 		o.downSampler = NewDownSampler(options.DownSampleRate)
 	}
+	o.idGenerator, _ = snowflake.NewNode(int64(options.MachineId))
+
 	for i := 0; i < o.options.WorkerNum; i++ {
 		o.wg.Add(1)
 		ctx1, cancel1 := context.WithCancel(ctx)
@@ -85,7 +89,7 @@ func (o *worker) flush(wait bool) {
 	o.pushQueue(wait)
 }
 
-func (o *worker) push(projectName, logPoolName string, log *Log) error {
+func (o *worker) push(projectName, logPoolName, source, filename string, log *Log) error {
 	o.lock.Lock()
 	defer o.lock.Unlock()
 	if o.stopped {
@@ -104,11 +108,15 @@ func (o *worker) push(projectName, logPoolName string, log *Log) error {
 		o.rateLimiter.Wait()
 	}
 
-	size := proto.Size(log)
 	// 检查这条日志
-	if err := o.checkLog(log, size); err != nil {
+	if err := o.checkLog(log); err != nil {
 		o.stat.addErroredLogs(1)
 		return err
+	}
+
+	size := proto.Size(log)
+	if size > MaxLogSize {
+		return apierr.New(MaxLogSizeExceeded, fmt.Sprintf("the size of this log[%d] should not be greater than is %d", size, MaxLogSize), nil)
 	}
 
 	if size+o.bufSize > MaxLogGroupSize {
@@ -117,27 +125,32 @@ func (o *worker) push(projectName, logPoolName string, log *Log) error {
 	}
 
 	// 处理这条log
-	o.addBuf(projectName, logPoolName, log, size)
+	o.addBuf(projectName, logPoolName, source, filename, log, size)
 	if o.bufSize >= MaxLogGroupSize || o.bufLogCount >= MaxBulkSize {
 		o.pushQueue(false)
 	}
 	return nil
 }
 
-func (o *worker) addBuf(projectName, logPoolName string, log *Log, size int) {
+func (o *worker) addBuf(projectName, logPoolName, source, filename string, log *Log, size int) {
 	o.bufSize += size
 	o.bufLogCount += 1
 	for i := 0; i < len(o.buf.LogGroupList); i++ {
-		if *o.buf.LogGroupList[i].Project == projectName && *o.buf.LogGroupList[i].Pool == logPoolName {
+		if o.buf.LogGroupList[i].GetProject() == projectName &&
+			o.buf.LogGroupList[i].GetPool() == logPoolName &&
+			o.buf.LogGroupList[i].GetSource() == source &&
+			o.buf.LogGroupList[i].GetFilename() == filename {
 			o.buf.LogGroupList[i].Logs = append(o.buf.LogGroupList[i].Logs, log)
 			return
 		}
 	}
 	o.buf.LogGroupList = append(o.buf.LogGroupList,
 		&LogGroup{
-			Logs:    []*Log{log},
-			Project: &projectName,
-			Pool:    &logPoolName,
+			Logs:     []*Log{log},
+			Project:  &projectName,
+			Pool:     &logPoolName,
+			Source:   &source,
+			Filename: &filename,
 		})
 }
 
@@ -337,31 +350,45 @@ func (o *worker) logger() Logger {
 	return o.options.Logger
 }
 
-func (o *worker) checkLog(log *Log, size int) error {
-	if size > MaxLogSize {
-		return apierr.New(MaxLogSizeExceeded, fmt.Sprintf("the size of this log[%d] should not be greater than is %d", size, MaxLogSize), nil)
-	}
-
+func (o *worker) checkLog(log *Log) error {
+	idIdx := -1
 	contents := log.GetContents()
-	if len(contents) > MaxKeyCount {
-		return apierr.New(MaxKeyCountExceeded, fmt.Sprintf("the amount[%d] of keys in one log should not be greater than %d", len(contents), MaxKeyCount), nil)
-	}
-	for j := 0; j < len(contents); j++ {
-		if !utf8.ValidString(contents[j].Key) {
+	for i := 0; i < len(contents); i++ {
+		if !utf8.ValidString(contents[i].Key) {
 			return apierr.New(InvalidUtf8InKey, fmt.Sprintf("invalid UTF-8 in key"), nil)
 		}
 
-		if !utf8.ValidString(contents[j].Value) {
+		if !utf8.ValidString(contents[i].Value) {
 			return apierr.New(InvalidUtf8InValue, fmt.Sprintf("invalid UTF-8 in value"), nil)
 		}
 
-		if len([]byte(contents[j].Key)) > MaxKeySize {
-			return apierr.New(MaxKeySizeExceeded, fmt.Sprintf("the size[%d] of a key should not be greater than %d", len([]byte(contents[j].Key)), MaxKeySize), nil)
+		if len([]byte(contents[i].Key)) > MaxKeySize {
+			return apierr.New(MaxKeySizeExceeded, fmt.Sprintf("the size[%d] of a key should not be greater than %d", len([]byte(contents[i].Key)), MaxKeySize), nil)
 		}
 
-		if len([]byte(contents[j].Value)) > MaxValueSize {
-			return apierr.New(MaxValueSizeExceeded, fmt.Sprintf("the size[%d] of a value should not be greater than %d", len([]byte(contents[j].Value)), MaxValueSize), nil)
+		if len([]byte(contents[i].Value)) > MaxValueSize {
+			return apierr.New(MaxValueSizeExceeded, fmt.Sprintf("the size[%d] of a value should not be greater than %d", len([]byte(contents[i].Value)), MaxValueSize), nil)
+		}
+
+		if contents[i].Key == "__id__" {
+			idIdx = i
 		}
 	}
+
+	if idIdx >= 0 {
+		if contents[idIdx].Value == "" {
+			contents[idIdx].Value = o.idGenerator.Generate().String()
+		}
+	} else {
+		contents = append(contents, &Log_Content{
+			Key:   "__id__",
+			Value: o.idGenerator.Generate().String(),
+		})
+	}
+
+	if len(contents) > MaxKeyCount {
+		return apierr.New(MaxKeyCountExceeded, fmt.Sprintf("the amount[%d] of keys in one log should not be greater than %d", len(contents), MaxKeyCount), nil)
+	}
+
 	return nil
 }
