@@ -389,6 +389,6 @@ func (o *worker) checkLog(log *Log) error {
 	if len(contents) > MaxKeyCount {
 		return apierr.New(MaxKeyCountExceeded, fmt.Sprintf("the amount[%d] of keys in one log should not be greater than %d", len(contents), MaxKeyCount), nil)
 	}
-
+	log.Contents = contents
 	return nil
 }
