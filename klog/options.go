@@ -45,7 +45,7 @@ type ClientOptions struct {
 	// 标识上报的app名字，非必填
 	AppName string
 
-	// 机器ID
+	// 机器ID，取值范围[1, 1023]，用于生成日志ID。如果缺省，会随机生成一个机器ID。
 	MachineId int
 }
 

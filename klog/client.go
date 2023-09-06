@@ -20,8 +20,8 @@ func NewClient(options *ClientOptions) *Client {
 
 // Push 异步发送一条log
 // 如果返回error，表示日志大小、编码等不符合要求
-// source: 来源，如主机名或IP
-// filename: 日志文件名
+// source: 日志来源，如主机名、ip等，用于进行日志上下文查询
+// filename: 日志文件路径，用于进行日志上下文查询
 func (o *Client) Push(projectName, logPoolName, source, filename string, log *Log) error {
 	return o.worker.push(projectName, logPoolName, source, filename, log)
 }

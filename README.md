@@ -48,7 +48,7 @@ func main() {
 
 ```golang
 // 异步发送一条文本日志
-err := client.PushString("your_project_name", "your_pool_name", "hahaha1", time.Now().UnixMilli())
+err := client.PushString("your_project_name", "your_pool_name", "log_source_name", "log_file_path", "hahaha1", time.Now().UnixMilli())
 ```
 
 ### 上传多字段日志
@@ -66,7 +66,7 @@ pbLog.Contents = append(pbLog.Contents, &klog.Log_Content{
     Key:   "key2",
     Value: "hahaha5",
 })
-err := client.Push("your_project_name", "your_pool_name", pbLog)
+err := client.Push("your_project_name", "your_pool_name", "log_source_name", "log_file_path", pbLog)
 ```
 
 ### 异步发送
@@ -108,22 +108,26 @@ client.Flush(true)
 + `HTTPClient` 客户端所使用的http客户端。
 + `DropIfPoolNotExists` 如果服务器返回日志池不存在，是否丢弃日志。默认为`false`，即不丢弃。
 
-### Client.Push(projectName, logPoolName string, log *pb.Log) error
+### Client.Push(projectName, logPoolName, source, filename string, log *pb.Log) error
 
 上传一条日志。参数如下：
 
 + `projectName` 必填。项目名称
 + `logPoolName` 必填。日志池名称
++ `source` 日志来源，如主机名、ip等，用于进行日志上下文查询
++ `filename` 日志文件路径，用于进行日志上下文查询
 + `log` 必填。日志数据，protobuf类型。
 
 
-### Client.PushString(projectName, logPoolName, message string, timestamp int64) error
+### Client.PushString(projectName, logPoolName, message, source, filename string, timestamp int64) error
 
 上传一条文本日志。参数如下：
 
 + `projectName` 必填。项目名称
 + `logPoolName` 必填。日志池名称
 + `message` 必填。日志数据，字符串类型。
++ `source` 日志来源，如主机名、ip等，用于进行日志上下文查询
++ `filename` 日志文件路径，用于进行日志上下文查询
 + `timestamp` 日志时间戳，UNIX毫秒值。
 
 ### Client.Flush(wait)
