@@ -37,7 +37,7 @@ func Test_Send(t *testing.T) {
 	l := "l"
 	client := klog.NewClient(&klog.ClientOptions{AccessKey: "ak", SecretKey: "sk", Endpoint: endpoint})
 
-	client.PushString(p, l, "message", time.Now().UnixMilli())
+	client.PushString(p, l, "message", "", "", time.Now().UnixMilli())
 	time.Sleep(time.Duration(2050) * time.Millisecond)
 	stat := server.getPoolStat(p, l)
 	a.Equal(1, stat.Batches)
@@ -50,8 +50,8 @@ func Test_Send(t *testing.T) {
 	a.Equal(0, stat.C400)
 	a.Equal(0, stat.C500)
 
-	client.PushString(p, l, "message", time.Now().UnixMilli())
-	client.PushString(p, l, "message", time.Now().UnixMilli())
+	client.PushString(p, l, "message", "a", "b", time.Now().UnixMilli())
+	client.PushString(p, l, "message", "a", "b", time.Now().UnixMilli())
 	client.Flush(true)
 	stat = server.getPoolStat(p, l)
 	a.Equal(2, stat.Batches)
@@ -64,6 +64,14 @@ func Test_Send(t *testing.T) {
 	a.Equal(0, stat.C400)
 	a.Equal(0, stat.C500)
 
+	client.PushString(p, l, "message", "a", "b", time.Now().UnixMilli())
+	client.PushString(p, l, "message", "a", "c", time.Now().UnixMilli())
+	client.PushString(p, l, "message", "a", "c", time.Now().UnixMilli())
+	client.Flush(true)
+	stat = server.getPoolStat(p, l)
+	a.Equal(4, stat.Batches)
+	a.Equal(6, stat.Logs)
+	a.Equal(6, stat.Contents)
 }
 
 func Test_BatchSend(t *testing.T) {
@@ -74,7 +82,7 @@ func Test_BatchSend(t *testing.T) {
 	n := 12000
 	client := klog.NewClient(&klog.ClientOptions{AccessKey: "ak", SecretKey: "sk", Endpoint: endpoint})
 	for i := 0; i < n; i++ {
-		client.PushString(p, l, "message", time.Now().UnixMilli())
+		client.PushString(p, l, "message", "", "", time.Now().UnixMilli())
 	}
 
 	client.Flush(true)
@@ -102,7 +110,7 @@ func Test_InternalServerErrorAndMaxRetries(t *testing.T) {
 		Endpoint:   endpoint,
 		MaxRetries: 4,
 	})
-	client.PushString(p, l, "message", time.Now().UnixMilli())
+	client.PushString(p, l, "message", "", "", time.Now().UnixMilli())
 	server.setModeInternalServerError()
 	client.Flush(true)
 	stat := server.getPoolStat("", "")
@@ -133,7 +141,7 @@ func TestFlush(t *testing.T) {
 		if i%5000 == 0 {
 			client.Flush(true)
 		}
-		client.PushString(p, l, "message", time.Now().UnixMilli())
+		client.PushString(p, l, "message", "", "", time.Now().UnixMilli())
 	}
 
 	client.Flush(true)
@@ -174,7 +182,7 @@ func Test_InternalServerErrorAndRecover(t *testing.T) {
 			mode500 = !mode500
 			client.Flush(false)
 		}
-		client.PushString(p, l, "message", time.Now().UnixMilli())
+		client.PushString(p, l, "message", "", "", time.Now().UnixMilli())
 		time.Sleep(time.Millisecond * time.Duration(1))
 	}
 	server.setModeNormal()
@@ -220,7 +228,7 @@ func Test_PoolNotExists(t *testing.T) {
 		DropIfPoolNotExists: true,
 	})
 	for i := 0; i < n; i++ {
-		client.PushString(p, l, "message", time.Now().UnixMilli())
+		client.PushString(p, l, "message", "", "", time.Now().UnixMilli())
 	}
 	client.Flush(true)
 
@@ -244,7 +252,7 @@ func Test_PoolNotExistsAndNotDrop(t *testing.T) {
 		DropIfPoolNotExists: false,
 	})
 	for i := 0; i < n; i++ {
-		client.PushString(p, l, "message", time.Now().UnixMilli())
+		client.PushString(p, l, "message", "", "", time.Now().UnixMilli())
 	}
 	client.Flush(true)
 
@@ -269,7 +277,7 @@ func Test_DownSample(t *testing.T) {
 		DownSampleRate: downSampleRate,
 	})
 	for i := 0; i < n; i++ {
-		client.PushString(p, l, "message", time.Now().UnixMilli())
+		client.PushString(p, l, "message", "", "", time.Now().UnixMilli())
 	}
 
 	client.Flush(true)
@@ -296,6 +304,8 @@ func Test_MultiPool(t *testing.T) {
 				fmt.Sprintf("%s%d", p, j),
 				fmt.Sprintf("%s%d", l, j),
 				"message",
+				"",
+				"",
 				time.Now().UnixMilli())
 		}
 	}
