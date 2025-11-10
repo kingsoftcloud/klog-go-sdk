@@ -2,8 +2,8 @@ package main
 
 import (
 	"encoding/json"
-	"gitee.com/klogsdk/klog-go-sdk/credentials"
-	"gitee.com/klogsdk/klog-go-sdk/klog"
+	"github.com/kingsoftcloud/klog-go-sdk/credentials"
+	"github.com/kingsoftcloud/klog-go-sdk/klog"
 	"log"
 	"net/http"
 )

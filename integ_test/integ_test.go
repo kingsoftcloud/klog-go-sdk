@@ -2,7 +2,7 @@ package integ
 
 import (
 	"fmt"
-	"gitee.com/klogsdk/klog-go-sdk/klog"
+	"github.com/kingsoftcloud/klog-go-sdk/klog"
 	"github.com/stretchr/testify/assert"
 	"testing"
 	"time"

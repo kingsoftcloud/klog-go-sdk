@@ -1,7 +1,7 @@
 package credentials
 
 import (
-	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
+	"github.com/kingsoftcloud/klog-go-sdk/internal/apierr"
 	"os"
 )
 

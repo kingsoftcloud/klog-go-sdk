@@ -3,7 +3,7 @@ package klog
 import (
 	"bytes"
 	"encoding/json"
-	"gitee.com/klogsdk/klog-go-sdk/credentials"
+	"github.com/kingsoftcloud/klog-go-sdk/credentials"
 	"github.com/stretchr/testify/assert"
 	"net/http"
 	"strconv"

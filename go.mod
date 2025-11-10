@@ -1,4 +1,4 @@
-module gitee.com/klogsdk/klog-go-sdk
+module github.com/kingsoftcloud/klog-go-sdk
 
 go 1.17
 

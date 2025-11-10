@@ -2,7 +2,7 @@ package klog
 
 import (
 	"fmt"
-	"gitee.com/klogsdk/klog-go-sdk/credentials"
+	"github.com/kingsoftcloud/klog-go-sdk/credentials"
 	"math/rand"
 	"net"
 	"net/http"

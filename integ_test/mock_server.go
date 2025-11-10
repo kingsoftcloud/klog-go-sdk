@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"gitee.com/klogsdk/klog-go-sdk/klog"
+	"github.com/kingsoftcloud/klog-go-sdk/klog"
 	"io/ioutil"
 	"net/http"
 	"os/exec"

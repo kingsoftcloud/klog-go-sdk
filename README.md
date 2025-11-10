@@ -8,7 +8,7 @@
 使用go get 安装
 
 ```shell
-go get gitee.com/klogsdk/klog-go-sdk
+go get github.com/kingsoftcloud/klog-go-sdk
 ```
 
 ## 使用方法
@@ -19,7 +19,7 @@ KLog客户端是线程安全的。在整个进程内您可以只创建一个KLog
 
 ```golang
 import (
-   "gitee.com/klogsdk/klog-go-sdk/klog"
+   "github.com/kingsoftcloud/klog-go-sdk/klog"
    "time"
 )
 

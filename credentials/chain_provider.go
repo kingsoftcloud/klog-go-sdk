@@ -1,7 +1,7 @@
 package credentials
 
 import (
-	"gitee.com/klogsdk/klog-go-sdk/internal/apierr"
+	"github.com/kingsoftcloud/klog-go-sdk/internal/apierr"
 )
 
 var (
@@ -31,13 +31,12 @@ var (
 // does not return any credentials ChainProvider will return the error
 // ErrNoValidProvidersFoundInChain
 //
-//     creds := NewChainCredentials(
-//         []Provider{
-//             &EnvProvider{},
-//             &EC2RoleProvider{},
-//         })
-//     creds.Retrieve()
-//
+//	creds := NewChainCredentials(
+//	    []Provider{
+//	        &EnvProvider{},
+//	        &EC2RoleProvider{},
+//	    })
+//	creds.Retrieve()
 type ChainProvider struct {
 	Providers []Provider
 	curr      Provider

@@ -1,7 +1,7 @@
 package main
 
 import (
-	"gitee.com/klogsdk/klog-go-sdk/klog"
+	"github.com/kingsoftcloud/klog-go-sdk/klog"
 	"time"
 )
 
@@ -14,9 +14,9 @@ func main() {
 	})
 	projectName := "yourProjectName"
 	logPoolName := "yourLogPoolName"
-	client.PushString(projectName, logPoolName, "hahaha1", time.Now().UnixMilli())
-	client.PushString(projectName, logPoolName, "hahaha2", time.Now().UnixMilli())
-	client.PushString(projectName, logPoolName, "hahaha3", time.Now().UnixMilli())
+	client.PushString(projectName, logPoolName, "hahaha1", "node1", "/var/klog/test.log", time.Now().UnixMilli())
+	client.PushString(projectName, logPoolName, "hahaha2", "node2", "/var/klog/test.log", time.Now().UnixMilli())
+	client.PushString(projectName, logPoolName, "hahaha3", "node3", "/var/klog/test.log", time.Now().UnixMilli())
 
 	pbLog := &klog.Log{Time: time.Now().UnixMilli()}
 	pbLog.Contents = append(pbLog.Contents, &klog.Log_Content{
@@ -31,13 +31,13 @@ func main() {
 		Key:   "field3",
 		Value: "value3",
 	})
-	client.Push(projectName, logPoolName, pbLog)
+	client.Push(projectName, logPoolName, "node1", "/var/klog/test.log", pbLog)
 	// time.Sleep(time.Duration(10) * time.Second)
 
 	client.Flush(true)
 
-	client.PushString(projectName, logPoolName, "hahaha5", time.Now().UnixMilli())
-	client.PushString(projectName, logPoolName, "hahaha6", time.Now().UnixMilli())
-	client.PushString(projectName, logPoolName, "hahaha7", time.Now().UnixMilli())
+	client.PushString(projectName, logPoolName, "hahaha5", "node1", "/var/klog/test.log", time.Now().UnixMilli())
+	client.PushString(projectName, logPoolName, "hahaha6", "node2", "/var/klog/test.log", time.Now().UnixMilli())
+	client.PushString(projectName, logPoolName, "hahaha7", "node3", "/var/klog/test.log", time.Now().UnixMilli())
 	client.Flush(true)
 }
